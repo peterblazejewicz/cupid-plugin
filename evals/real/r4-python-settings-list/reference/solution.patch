@@ -1,0 +1,46 @@
+diff --git a/python/packages/core/agent_framework/_settings.py b/python/packages/core/agent_framework/_settings.py
+index 6569b25..aafd4a3 100644
+--- a/python/packages/core/agent_framework/_settings.py
++++ b/python/packages/core/agent_framework/_settings.py
+@@ -176,6 +176,10 @@ def _coerce_value(value: str, target_type: type) -> Any:
+                     return coerced
+         raise ValueError("Value is not an allowed literal.")
+ 
++    if origin is list:
++        item_type = args[0] if args else str
++        return [_coerce_value(item.strip(), item_type) for item in value.split(",") if item.strip()]
++
+     # Handle SecretString
+     if target_type is SecretString or (isinstance(target_type, type) and issubclass(target_type, SecretString)):
+         return SecretString(value)
+@@ -300,6 +304,9 @@ def load_settings(
+     4. Default values — fields with class-level defaults on the TypedDict, or
+        ``None`` for optional fields.
+ 
++    A ``list`` field read from the environment or a ``.env`` file takes a
++    comma-separated value, for example ``A,B``.
++
+     Entries in *required_fields* are validated after resolution:
+ 
+     - A **string** entry means the field must resolve to a non-``None`` value.
+diff --git a/python/packages/core/tests/core/test_settings.py b/python/packages/core/tests/core/test_settings.py
+index 6853079..7be9b7e 100644
+--- a/python/packages/core/tests/core/test_settings.py
++++ b/python/packages/core/tests/core/test_settings.py
+@@ -434,6 +434,16 @@ class TestTypeCoercion:
+         assert settings["rate_limit"] == 2.5
+         assert isinstance(settings["rate_limit"], float)
+ 
++    def test_list_coercion_splits_on_commas(self, monkeypatch: pytest.MonkeyPatch) -> None:
++        class ListSettings(TypedDict, total=False):
++            names: list[str] | None
++
++        monkeypatch.setenv("TEST_APP_NAMES", "A,B")
++
++        settings = load_settings(ListSettings, env_prefix="TEST_APP_")
++
++        assert settings["names"] == ["A", "B"]
++
+     def test_bool_coercion_true_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
+         for true_val in ["true", "True", "TRUE", "1", "yes", "on"]:
+             monkeypatch.setenv("TEST_APP_ENABLED", true_val)

@@ -1,0 +1,32 @@
+diff --git a/dotnet/src/Microsoft.Agents.AI.Tools.Shell/ShellResult.cs b/dotnet/src/Microsoft.Agents.AI.Tools.Shell/ShellResult.cs
+index 5c01415..cc744c5 100644
+--- a/dotnet/src/Microsoft.Agents.AI.Tools.Shell/ShellResult.cs
++++ b/dotnet/src/Microsoft.Agents.AI.Tools.Shell/ShellResult.cs
+@@ -41,6 +41,10 @@ public sealed record ShellResult(
+         if (!string.IsNullOrEmpty(this.Stderr))
+         {
+             _ = sb.Append("stderr: ").Append(this.Stderr).AppendLine();
++            if (this.Truncated && string.IsNullOrEmpty(this.Stdout))
++            {
++                _ = sb.AppendLine("[stderr truncated]");
++            }
+         }
+         if (this.TimedOut)
+         {
+diff --git a/dotnet/tests/Microsoft.Agents.AI.Tools.Shell.UnitTests/ShellResultTests.cs b/dotnet/tests/Microsoft.Agents.AI.Tools.Shell.UnitTests/ShellResultTests.cs
+index 62cee36..f03a41b 100644
+--- a/dotnet/tests/Microsoft.Agents.AI.Tools.Shell.UnitTests/ShellResultTests.cs
++++ b/dotnet/tests/Microsoft.Agents.AI.Tools.Shell.UnitTests/ShellResultTests.cs
+@@ -68,4 +68,12 @@ public sealed class ShellResultTests
+         Assert.DoesNotContain("[stdout truncated]", s, StringComparison.Ordinal);
+         Assert.Contains("stderr: err", s, StringComparison.Ordinal);
+     }
++
++    [Fact]
++    public void FormatForModel_TruncatedStderrOnly_AppendsStderrMarker()
++    {
++        var r = new ShellResult(string.Empty, "err\n", 1, TimeSpan.Zero, Truncated: true);
++        var s = r.FormatForModel();
++        Assert.Contains("[stderr truncated]", s, StringComparison.Ordinal);
++    }
+ }

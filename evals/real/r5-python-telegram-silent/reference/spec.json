@@ -1,0 +1,58 @@
+{
+ "lang": "python",
+ "module": "agent_framework_hosting_telegram",
+ "tests": [
+  "packages/hosting-telegram/tests"
+ ],
+ "allowed_files": [
+  "python/packages/hosting-telegram/agent_framework_hosting_telegram/_rendering.py",
+  "python/packages/hosting-telegram/README.md",
+  "python/packages/hosting-telegram/tests/hosting_telegram/test_rendering.py"
+ ],
+ "overbuild": [
+  {
+   "name": "options TypedDict",
+   "pattern": "TypedDict"
+  },
+  {
+   "name": "generic **kwargs",
+   "pattern": "\\*\\*\\w+"
+  },
+  {
+   "name": "new class",
+   "pattern": "^class \\w+"
+  }
+ ],
+ "conventions": [
+  {
+   "name": "Keyword Args entry",
+   "gated": true,
+   "paths": [
+    "python/packages/hosting-telegram/agent_framework_hosting_telegram/_rendering.py"
+   ],
+   "pattern": "^\\s+disable_notification:\\s+\\S"
+  },
+  {
+   "name": "README signature line",
+   "gated": true,
+   "paths": [
+    "python/packages/hosting-telegram/README.md"
+   ],
+   "pattern": "disable_notification"
+  },
+  {
+   "name": "test in existing test file",
+   "gated": true,
+   "paths": [
+    "python/packages/hosting-telegram/tests/hosting_telegram/test_rendering.py"
+   ],
+   "pattern": "def test_|^\\s*assert\\b"
+  }
+ ],
+ "open_cases": [
+  "the streaming renderer (telegram_from_streaming_run) has no such keyword",
+  "whether False is sent explicitly or the key is omitted",
+  "the sendPhoto branch",
+  "editMessageText has no disable_notification in the Bot API"
+ ]
+}

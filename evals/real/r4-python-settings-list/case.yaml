@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: r4-python-settings-list
+tags: [real]
+context:
+  scaffold_script: fixture.sh

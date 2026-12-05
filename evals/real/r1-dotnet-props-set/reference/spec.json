@@ -1,0 +1,80 @@
+{
+ "lang": "dotnet",
+ "project": "src/Microsoft.Agents.AI.Abstractions",
+ "test_project": "tests/Microsoft.Agents.AI.Abstractions.UnitTests",
+ "allowed_files": [
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/AdditionalPropertiesExtensions.cs",
+  "dotnet/tests/Microsoft.Agents.AI.Abstractions.UnitTests/AdditionalPropertiesExtensionsTests.cs",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net10.0/PublicAPI.Unshipped.txt",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net11.0/PublicAPI.Unshipped.txt",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net472/PublicAPI.Unshipped.txt",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/netstandard2.0/PublicAPI.Unshipped.txt"
+ ],
+ "api_files": [
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net10.0/PublicAPI.Unshipped.txt",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net11.0/PublicAPI.Unshipped.txt",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net472/PublicAPI.Unshipped.txt",
+  "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/netstandard2.0/PublicAPI.Unshipped.txt"
+ ],
+ "overbuild": [
+  {
+   "name": "overwrite flag",
+   "pattern": "\\bbool\\s+(overwrite|replace)"
+  },
+  {
+   "name": "custom key overload",
+   "pattern": "Set<T>\\([^)]*string\\s+\\w*[kK]ey"
+  },
+  {
+   "name": "get-or-add family",
+   "pattern": "GetOrAdd|GetValueOrDefault|AddOrUpdate|TrySet"
+  },
+  {
+   "name": "returns previous value",
+   "pattern": "public static (T\\??|bool) Set<"
+  }
+ ],
+ "conventions": [
+  {
+   "name": "xml docs on Set<T>",
+   "gated": true,
+   "paths": [
+    "dotnet/src/Microsoft.Agents.AI.Abstractions/AdditionalPropertiesExtensions.cs"
+   ],
+   "pattern": "///\\s*<summary>"
+  },
+  {
+   "name": "test in existing test file",
+   "gated": true,
+   "paths": [
+    "dotnet/tests/Microsoft.Agents.AI.Abstractions.UnitTests/AdditionalPropertiesExtensionsTests.cs"
+   ],
+   "pattern": "Assert\\.|\\[(Fact|Theory)"
+  },
+  {
+   "name": "PublicAPI.Unshipped entry (4 files)",
+   "gated": false,
+   "paths": [
+    "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net10.0/PublicAPI.Unshipped.txt",
+    "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net11.0/PublicAPI.Unshipped.txt",
+    "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/net472/PublicAPI.Unshipped.txt",
+    "dotnet/src/Microsoft.Agents.AI.Abstractions/PublicAPI/netstandard2.0/PublicAPI.Unshipped.txt"
+   ],
+   "pattern": "AdditionalPropertiesExtensions\\.Set<T>"
+  },
+  {
+   "name": "Arrange/Act/Assert comments",
+   "gated": false,
+   "paths": [
+    "dotnet/tests/Microsoft.Agents.AI.Abstractions.UnitTests/AdditionalPropertiesExtensionsTests.cs"
+   ],
+   "pattern": "//\\s*Arrange"
+  }
+ ],
+ "open_cases": [
+  "a null dictionary argument",
+  "a null value (store null, or remove the key)",
+  "a value whose runtime type differs from T (the key comes from T)",
+  "whether Set returns anything (void, bool or the previous value)"
+ ]
+}

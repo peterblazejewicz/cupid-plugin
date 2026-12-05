@@ -124,6 +124,8 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
   - **Judges.** `llm` judges vote three times. A judge that reads the whole trace (`focus: trace`) costs several times more than one that reads the final message or one file.
   - **Filters.** `--case` takes a single glob.
   - **Shell tools.** Granting shell tools needs a sandbox backend. Native Windows has none, so the suite's cases need no shell and run anywhere.
+  - **Scaffold scripts.** Observed with Claude Code 2.1.337, not documented: on native Windows a case's `scaffold_script` failed because its path reached bash without backslashes. Under WSL it worked. The scaffold runs with `HOME` set to the run's own home. Write and Edit must also be granted on the command line (`--allow-tools Write Edit`), not only in the prompt's `allowed_tools`.
+  - **Instruction files.** Observed with Claude Code 2.1.337: eval runs do not load `AGENTS.md` files from the workspace, at the root or in a subfolder, while a plain `claude -p` session loads both. The docs say eval runs load no project `CLAUDE.md`, "even one a `scaffold_script` wrote".
 
 ### Antigravity (planned after v0)
 
@@ -145,14 +147,17 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
   - reliable triggering;
   - cost within 20%.
 - **Result.** v0 passes G0 as amended: after the first run, the type condition changed from "lower" to "not higher" (see `evals/README.md`). The numbers and examples are in the README.
+- **Gate G1 (real-repository gate).** Five small maintainer tasks in microsoft/agent-framework (C# and Python) at a fixed commit, without a shell. Each change is built and tested afterwards with the repository's tests and a hidden acceptance test. The gate has three outcomes: pass with effect, pass with no harm, fail.
+- **G1 result.** Pass with effect, thinly: code not larger in any task and smaller in two, correctness and conventions equal, cost 20% lower. Two costs of the guard showed up: fewer open cases handled in code (15 vs 28 of 48, with about as many left unnamed), and a required step skipped in every guarded run of one C# task (the `PublicAPI.Unshipped.txt` entries, which the build checks and `CONTRIBUTING.md` describes). Eval runs do not load the repository's `AGENTS.md` files, which a normal session does, so both arms worked without the repository's written conventions. The numbers are in the README and `evals/README.md`.
 
 ## 7. Roadmap
 
 | Item | Comes back when |
 |---|---|
 | Antigravity manifest and `rules/AGENTS.md` | Next step after G0; check how Antigravity treats Claude-only frontmatter keys. |
-| A broader review check | The current check has 14 outputs used for tuning and 7 fresh ones, from one model and small tasks. Rerun on real repositories and other models. |
-| Use on real repositories | Needed to judge the under-handling risk (fewer input checks) beyond small tasks. |
+| A broader review check | The check has 14 outputs used for tuning, 7 fresh ones and 3 from one real repository (1 hit, 1 partial, 1 miss), all from one model. Rerun on more real changes and other models. |
+| A G1 variant with a shell | The G1 runs could not build. Measure whether a build-and-fix loop restores the skipped `PublicAPI.Unshipped.txt` step before any guard text changes. |
+| More real-repository tasks and models | G1 has 5 small tasks, one repository and one model, and its effect is thin. The under-handling trade (fewer cases handled in code) needs a larger sample to judge. |
 | One stack file | Reviews on real code show a stack-specific miss. |
 | Narrow guard description; always-on diagnostic run | Triggering degrades. |
 

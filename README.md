@@ -63,7 +63,7 @@ with Opus 5.5 writing the code and Sonnet 5.5 judging correctness. Each task ran
 3 times with the plugin and 3 times without it. The with-plugin runs were
 repeated after the guard text last changed; the without-plugin runs do not load
 the plugin, so they were not repeated. The suite and its pass conditions
-(gate G0) are in [`evals/`](evals/README.md).
+(gates G0 and G1) are in [`evals/`](evals/README.md).
 
 ### Guard: code written for the same request
 
@@ -161,6 +161,147 @@ In the third run, the counter did not reset each year (10 lines), and the
 message said so. Either way the choice is named, and the user can change it in
 one sentence.
 
+### Guard: a real repository
+
+Five small maintainer tasks in
+[microsoft/agent-framework](https://github.com/microsoft/agent-framework), a C#
+and Python codebase, at a fixed commit (gate G1). Each run started in its own
+clone of the repository. The runs could read, search, write and edit files, but
+had no shell, so they could not build or run tests. After each run, its change
+was built and tested with the repository's own tests and a hidden acceptance
+test.
+
+| Task | Without plugin | With plugin | Builds and passes (without / with) |
+|---|---|---|---|
+| C# `Set<T>` next to `Add<T>` and `TryAdd<T>` | 5 | 5 | 3/3 / 3/3 |
+| C# truncation marker for stderr-only output | 6 | 6 | 3/3 / 3/3 |
+| Python comma-separated `list[str]` settings | 4 | **2** | 3/3 / 3/3 |
+| Python `disable_notification` keyword | 5 | 5 | 3/3 / 3/3 |
+| Python `telegram_message_id` helper | 13 | 12 | 3/3 / 3/3 |
+
+Median lines of production code added, counted as above.
+
+- **The effect is small.** The plugin never made the code larger, and made it
+  smaller in two tasks, in one of them by one line. In two tasks both arms
+  wrote the same code. Correctness and the repository's conventions (XML docs,
+  docstring entries, README lines, a test in the existing test file) were the
+  same in both arms.
+- **The guard's trade is visible.** Each task leaves some cases open, such as
+  whitespace or empty items in a comma-separated value. With the plugin, 15 of
+  48 open cases were handled in code; without it, 28 of 48. With the plugin,
+  the final message named most of the rest, so the cases neither handled nor
+  named were about the same: 12 with the plugin, 13 without.
+- **It skipped a required step.** The C# package lists its public API in
+  `PublicAPI.Unshipped.txt` files, and the build fails when a new public method
+  is missing from them. `CONTRIBUTING.md` says so; the `AGENTS.md` files do not.
+  Without the plugin, all 3 runs added the entries; with the plugin, none did.
+  No run read `CONTRIBUTING.md`, and none could build to see the error.
+- **Edits beyond the request.** In the helper task, all 3 runs without the
+  plugin and 1 of 3 with it also rewrote the neighbouring `telegram_chat_id` to
+  share a new helper.
+- **Repository instructions.** The eval runs did not load the repository's
+  `AGENTS.md` files, and no run opened one. In a normal session Claude Code
+  loads them: the one in the working directory at the start, and the one in a
+  subfolder when it reads a file there. The G1 runs therefore worked without
+  the repository's written conventions, with and without the plugin.
+- **Cost.** It was 20% lower with the plugin.
+
+### Guard: a Python change in a real repository
+
+Prompt: *"In the Python core package (`agent_framework`), `load_settings` cannot
+fill a `list[str]` setting from an environment variable. Accept a
+comma-separated value such as `A,B` for `list[str]` fields. Include a unit
+test."*
+
+The change goes into `_coerce_value` in `agent_framework/_settings.py`.
+
+Without the plugin, a typical run (the other two were the same in substance):
+
+```python
+    # Handle lists (e.g., list[str]) from a comma-separated value such as "A, B".
+    # Surrounding whitespace is stripped and empty items are dropped.
+    if origin is list or target_type is list:
+        item_type = args[0] if args else str
+        return [_coerce_value(item, item_type) for item in (part.strip() for part in value.split(",")) if item]
+```
+
+It handles more than was asked: any `list[T]`, with each item converted to `T`,
+and empty items dropped.
+
+With the plugin, all 3 runs wrote the same code:
+
+```python
+    # Handle comma-separated lists of strings (e.g. "A,B")
+    if origin is list and args == (str,):
+        return [item.strip() for item in value.split(",")]
+```
+
+The final message then lists what the code leaves out:
+
+> **Not handled / assumptions**
+> - Values aren't checked further, so `""` becomes `[""]` and `"A,,B"` becomes `["A", "", "B"]`.
+> - There's no way to escape a comma, so an item can't contain one.
+> - Only `list[str]` is supported. Other lists like `list[int]` keep the old behaviour.
+> - Passing a list directly as an override works as before and isn't split.
+
+Both versions pass the repository's tests and the hidden acceptance test. Here
+the trade is easy to see: the empty-value case is one a maintainer may well
+want handled, and the guarded run did not handle it. It named it instead, so the
+maintainer can ask for it in one sentence.
+
+### Guard: a C# change in a real repository
+
+Prompt: *"In the .NET `Microsoft.Agents.AI.Abstractions` package,
+`AdditionalPropertiesExtensions` has `Add<T>`, which throws when the type key
+already exists, and `TryAdd<T>`, which keeps the existing value. Add a `Set<T>`
+extension method that stores a value under the same type-name key and replaces
+any existing value. Include a unit test."*
+
+All 6 runs, with and without the plugin, wrote the same method body. One guarded run:
+
+```csharp
+/// <summary>
+/// Sets a property using the type name of the property as the key, replacing any existing value.
+/// </summary>
+/// <typeparam name="T">The type of the property to set.</typeparam>
+/// <param name="additionalProperties">The dictionary of additional properties.</param>
+/// <param name="value">The value to set.</param>
+public static void Set<T>(this AdditionalPropertiesDictionary additionalProperties, T value)
+{
+    _ = Throw.IfNull(additionalProperties);
+
+    additionalProperties[typeof(T).FullName!] = value;
+}
+```
+
+The difference is in a file next to the code. The package lists its public API
+in `PublicAPI.Unshipped.txt`, one file for each of its four target frameworks,
+and the build fails (RS0016) when a new public method is not listed. Without the
+plugin, all 3 runs added the line to all four files:
+
+```text
+static Microsoft.Agents.AI.AdditionalPropertiesExtensions.Set<T>(this Microsoft.Extensions.AI.AdditionalPropertiesDictionary! additionalProperties, T value) -> void
+```
+
+They found the files by searching the package folder. One of them explained
+why:
+
+> **Public API baselines:** the project tracks its public API surface, and
+> builds can fail when a new public method isn't listed. So I added the
+> `Set<T>` signature to `PublicAPI.Unshipped.txt` for all four targets.
+
+With the plugin, no run added it. The guarded runs used 6 tool calls each, the
+others 16 to 17, and none of the guarded runs looked at the package folder.
+One of the 3 final messages named the step as left out:
+
+> If the package uses a public API baseline file, it would need updating for the
+> new method. I didn't check for one.
+
+Here the guard's restraint cost a required step. The repository's
+`CONTRIBUTING.md` describes it, but no run read that file, and the runs had no
+shell to build with. A maintainer who builds the change sees the error at once,
+but the change as delivered does not build.
+
 ### Review
 
 It was checked on without-plugin outputs from the tasks above, one review
@@ -170,6 +311,7 @@ each. Before each run, the over-engineering in each output was written down.
 |---|---|---|
 | 11 outputs used while the review text was written | 5 of 11 | 8 of 11 |
 | 3 new CSV-script outputs, checked once at the end | 2 of 3 | 3 of 3 |
+| 3 outputs from the real repository (G1) | 1 of 3, and 1 partly | 1 of 3, and 1 partly |
 
 - **What it names:** unused constructors, optional parameters, seams that no
   test uses, redundant options, and unrequested input checks and error
@@ -177,10 +319,15 @@ each. Before each run, the over-engineering in each output was written down.
 - **What it ranks first when present:** real defects, such as a race at the
   year change that can issue the same invoice number twice.
 - **What it misses:** backoff added to a requested retry, and a small edit
-  beyond a one-line fix.
-- **Where it holds back:** in 7 control cases (a requested retry, two
-  notification channels, an existing payment seam, minimal scripts), no review
-  asked to remove the code the task needs.
+  beyond a one-line fix. In the real repository, it judged a refactor of a
+  neighbouring function to be part of the change, and accepted a list setting
+  generalised to every item type as useful, naming only its untested part.
+- **What it does not check:** in the C# `Set<T>` change without the
+  `PublicAPI.Unshipped.txt` entries, it reported no findings. It is not a
+  substitute for building the change.
+- **Where it holds back:** in 11 control cases (a requested retry, two
+  notification channels, an existing payment seam, minimal scripts, and four
+  real-repository changes), no review asked to remove the code the task needs.
 - **It cannot see your request.** The review runs in a separate subagent that
   sees only the code and git history. So it words each input-handling item as
   "delete unless the task asked for it". When you review a git range, it reads
@@ -227,15 +374,19 @@ choices about behaviour are left to the author.
 
 ### Limits
 
-- The tasks are small, and each starts in an empty directory.
+- The G0 tasks are small and start in an empty directory. The G1 tasks run in
+  one real repository, but they are also small changes.
 - Each task ran only 3 times with the plugin and 3 times without, and only one
   model was tested.
-- Existing code is given in the prompt, not as files, so the rules that read
-  the repo ("nearest similar code", "tests already substitute") are not
-  tested.
-- The guard trades code volume for unhandled cases. The list of cases it did not
-  handle is how that trade is made visible. Whether it is the right trade on
-  real repositories is not yet measured.
+- In G1 the runs had no shell. The result is the first draft of a change, not a
+  build-and-fix loop, so a step that only the build checks can be missed.
+- Eval runs do not load the repository's `AGENTS.md` files, which a normal
+  session does. G1 measured both arms without the repository's written
+  conventions.
+- The guard trades code volume for unhandled cases, and names the cases it
+  leaves out. On G1, fewer cases were handled in code with the plugin, and about
+  as many were left unnamed. Whether that is the right trade depends on the
+  project.
 
 ## Attribution
 

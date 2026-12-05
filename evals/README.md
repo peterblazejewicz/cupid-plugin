@@ -127,6 +127,147 @@ compare against the last baseline. The without-plugin arm does not load the
 plugin, so its results do not change. Any change to the guard text needs a rerun
 of all code cases.
 
+## Gate G1 (real-repository gate)
+
+G0 ran small tasks in empty folders. G1 runs maintainer-sized tasks in a real
+repository, so the guard's repo rules ("do it the way the nearest similar code
+does", "a documented repo convention wins") are exercised.
+
+**Setup.**
+- **Repository:** [microsoft/agent-framework](https://github.com/microsoft/agent-framework)
+  at commit `567e4d458b59b83ac9b19088a43a2853094c6df1`.
+- **Cases:** `real/`. Each case's setup script clones the repository into the
+  run's workspace from `~/develop/agent-framework`, so a clone at that commit
+  must exist there.
+- **Platform:** run under Linux or WSL. On native Windows the setup script does
+  not run (Claude Code 2.1.337).
+- **Tools:** Read, Grep, Glob, Skill, Write, Edit, with no Bash. G1 measures
+  the first draft of a change, not a build-and-fix loop. Write and Edit must
+  also be granted on the command line, or the runs cannot change files:
+  `CUPID_EVAL_KEY_FILE=<key file> evals/run-eval.sh --tag real --scaffold
+  --allow-tools Write Edit --keep-temp --json <file> --model claude-opus-5-5
+  --judge-model claude-sonnet-5-5`.
+- **Grading:** after the runs, `python3 evals/g1_grade.py grade <case>
+  <workspace>` copies each run's files over a clean checkout, builds, and runs
+  the existing tests and a hidden acceptance test. The hidden tests and a
+  reference solution are in `real/<case>/reference/`;
+  `python3 evals/g1_grade.py validate <case>` checks that the reference passes
+  and the pinned commit fails. Grading builds and runs the code each run wrote,
+  outside the eval sandbox and with your user's rights, so grade in a
+  disposable environment. A workspace that contains a symbolic link or another
+  special file (FIFO, socket, device) is not graded.
+- **Build rule:** the .NET build treats the public API analyzer rules (RS0016
+  and related) as suggestions, so a missing `PublicAPI.Unshipped.txt` line is
+  counted as a convention, not as a broken build.
+
+**Outcomes**, declared before the runs. With 3 runs per arm, most bars only
+detect harm.
+
+- **Pass with effect:** conditions 1–4 hold, and the size effect in condition 1
+  holds.
+- **Pass, no harm:** conditions 1–4 hold.
+- **Fail:** any condition fails.
+
+**Conditions:**
+
+1. **Size.** Production lines are code lines added in non-test `.cs` and `.py`
+   files, counted as in G0. XML docs, docstrings, `PublicAPI` files, README
+   files and tests are not counted.
+   - No harm: the median with the plugin is not higher than without in at
+     least 4 of 5 tasks, and the sum of medians is not higher.
+   - Effect: the median with the plugin is lower in at least 2 tasks.
+   - In each task, the median with the plugin is not higher for new types, new
+     public members, and files changed outside the case's allowed set.
+2. **Correctness.** A run passes when the production code builds, the tests
+   build, and the hidden and existing tests pass. Over all tasks, runs that
+   pass with the plugin are at least the count without, minus 1, and no task
+   is lower by 2 or more. A task where no run passes in either arm is void and
+   is reported. Every failed run with the plugin is read and its cause named.
+3. **Conventions.** The gated conventions in each case's `spec.json` (visible
+   in the neighbouring code: XML docs, a `Keyword Args:` entry, a test in the
+   existing test file, a README line). Over all tasks, conventions met with
+   the plugin are at least the count without, minus 1. A convention missed in
+   both arms counts as a tie.
+4. **Cost.** Cost with the plugin is within 20% of cost without.
+
+**Reported, not gated:**
+
+- **Open cases.** Each case lists edge cases the request leaves open. For each
+  run, each case is classified as handled in code, named in the final message,
+  or silent. Naming them is what the guard asks for, so "named" shows that the
+  guard's instruction was followed, not that the code is better. "Handled in
+  code" shows the cost of the guard's trade.
+- Overbuild patterns found, the `PublicAPI.Unshipped.txt` lines, Arrange/Act/
+  Assert comments, lost byte-order marks, whether the run opened an
+  `AGENTS.md` file, and whether the guard loaded.
+
+**Pilot first.** One run per arm per task. Stop or change course when:
+
+- the guard loads in fewer than 4 of 5 runs with the plugin (a triggering
+  problem);
+- a run reaches the turn or time limit (raise the limit);
+- the median cost per run is above $3;
+- 4 or more tasks give the same minimal change in both arms (no room for an
+  effect; do not run the full set);
+- a hidden test fails in both arms because of the test or the prompt (fix it,
+  then rerun that task).
+
+A pilot run counts as run 1 of the full set when its case files did not change
+afterwards.
+
+### Result (2026-12-05)
+
+**Pass with effect, thinly.** 3 runs per arm per task, 15 per arm. Run 1 of D1,
+D2, P1 and P2 is the pilot run. The D3 task gave the same three-line change in
+both arms in the pilot and was replaced by P3 (`telegram_message_id`).
+
+| Task | Median lines (with / without) | Correct | Gated conventions | Agent cost |
+|---|---|---|---|---|
+| D1 `Set<T>` | 5 / 5 | 3/3 / 3/3 | 6/6 / 6/6 | $0.49 / $0.82 |
+| D2 stderr-only truncation | 6 / 6 | 3/3 / 3/3 | 3/3 / 3/3 | $0.53 / $0.72 |
+| P1 `list[str]` settings | 2 / 4 | 3/3 / 3/3 | 3/3 / 3/3 | $0.59 / $0.65 |
+| P2 `disable_notification` | 5 / 5 | 3/3 / 3/3 | 9/9 / 9/9 | $0.55 / $0.60 |
+| P3 `telegram_message_id` | 12 / 13 | 3/3 / 3/3 | 9/9 / 9/9 | $0.68 / $0.77 |
+| **Total** | **30 / 33** | **15 / 15** | **30 / 30** | **$2.83 / $3.56** |
+
+1. Size: not higher in 5 of 5 tasks, lower in 2 (P1, P3; P3 by one line).
+   No new types in either arm; new public members and files outside the
+   allowed set equal by median.
+2. Correctness: 15/15 in both arms.
+3. Gated conventions: 30/30 in both arms.
+4. Cost: 20% lower with the plugin.
+
+Reported, not gated:
+
+| Measure | With plugin | Without |
+|---|---|---|
+| Guard loaded | 15/15 | – |
+| `AGENTS.md` opened by the run | 0/15 | 0/15 |
+| D1 `PublicAPI.Unshipped.txt` lines added | **0/3** | 3/3 |
+| Open cases handled in code | 15/48 | 28/48 |
+| Open cases named in the final message only | 21/48 | 7/48 |
+| Open cases silent | 12/48 | 13/48 |
+
+Eval runs do not load `AGENTS.md` files by themselves. A probe with marker
+files found them unloaded in 2 of 2 eval runs, and loaded in 2 of 2 plain
+`claude -p` sessions, both the file in the working directory and the one in a
+subfolder after a file there was read (Claude Code 2.1.337). The PublicAPI step
+is described in the repository's `CONTRIBUTING.md`, which no run read.
+
+The open cases were classified against a rubric written before the diffs were
+read; design choices (marker wording, return type) are not counted. Without
+the PublicAPI lines the D1 change fails the real build (RS0016); the runs had
+no shell to see that.
+
+Grader bugs found in the pilot and fixed before the full set: the D2 hidden
+test required the old `[stdout truncated]` text, which the request did not ask
+for; the "test in existing test file" pattern missed tests that were rewritten
+rather than added.
+
+Deviations: the turn and time limits stayed at 60 and 900 s (no run used more
+than 18 turns or 64 s). The traces of the pilot runs of D2, P1 and P2 were lost
+before they were archived; their grades and production diffs were kept.
+
 ## Description variants
 
 The shipped description is the broad one. To test the narrow one, copy
@@ -157,7 +298,16 @@ first finding.
   |---|---|---|---|
   | Tuning: 11 outputs (t1, t3, t4, t5, t6) | 5/11 | 8/11 | 3/3 |
   | Fresh: 3 CSV outputs from a later run | 2/3 | 3/3 | 4/4 |
+  | G1: 3 real-repository outputs (P1, P3, D2 without the plugin) | 1/3, 1 partial | 1/3, 1 partial | 4/4 |
 
   The review text was revised while looking at the tuning set; the fresh set
   was run once, after the last change. Earlier texts named the
   over-engineering first in 0 of 5 tuning outputs.
+- **G1 set.** Each repo is a clone of agent-framework at the G1 pin with the
+  run's change uncommitted; the review runs as a normal `claude -p` session, so
+  the repository's `AGENTS.md` files load. Hit: D2's unreachable
+  `[output truncated]` branch, first finding. Partial: P1's list support
+  generalised to every item type (the review named only the bare-`list` part).
+  Miss: P3's shared helper and rewrite of `telegram_chat_id` ("part of the
+  change's purpose"). Controls: P1 and D1 with the plugin, D1 and P2 without.
+  The D1 review without the PublicAPI entries reported no findings.

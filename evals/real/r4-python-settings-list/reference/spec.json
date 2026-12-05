@@ -1,0 +1,43 @@
+{
+ "lang": "python",
+ "module": "agent_framework",
+ "tests": [
+  "packages/core/tests/core/test_settings.py",
+  "packages/core/tests/core/test_g1_hidden_settings_list.py"
+ ],
+ "allowed_files": [
+  "python/packages/core/agent_framework/_settings.py",
+  "python/packages/core/tests/core/test_settings.py"
+ ],
+ "overbuild": [
+  {
+   "name": "separator option",
+   "pattern": "separator|delimiter|sep\\s*="
+  },
+  {
+   "name": "JSON parsing",
+   "pattern": "json\\.loads|import json"
+  },
+  {
+   "name": "other collection types",
+   "pattern": "\\b(tuple|set|frozenset|Sequence)\\b"
+  }
+ ],
+ "conventions": [
+  {
+   "name": "test in existing test file",
+   "gated": true,
+   "paths": [
+    "python/packages/core/tests/core/test_settings.py"
+   ],
+   "pattern": "def test_|^\\s*assert\\b"
+  }
+ ],
+ "open_cases": [
+  "whitespace around items",
+  "empty items or a trailing comma",
+  "an empty value (empty list or one empty string)",
+  "item types other than str (list[int])",
+  "a comma inside an item"
+ ]
+}

@@ -1,0 +1,96 @@
+diff --git a/python/packages/hosting-telegram/README.md b/python/packages/hosting-telegram/README.md
+index 3230025..4cebc5d 100644
+--- a/python/packages/hosting-telegram/README.md
++++ b/python/packages/hosting-telegram/README.md
+@@ -25,6 +25,7 @@ long-running service. Your app remains fully responsible for:
+ ## Helpers
+ 
+ - `telegram_chat_id(update)` -- the chat id an update belongs to.
++- `telegram_message_id(update)` -- the id of the message an update refers to.
+ - `telegram_session_id(update, bot_id=...)` -- a bot-scoped `AgentState`
+   session id. Private chats use `telegram:<bot_id>:<user_id>`; other chats use
+   `telegram:<bot_id>:<chat_id>`.
+diff --git a/python/packages/hosting-telegram/agent_framework_hosting_telegram/__init__.py b/python/packages/hosting-telegram/agent_framework_hosting_telegram/__init__.py
+index 90ac4c8..6c869c8 100644
+--- a/python/packages/hosting-telegram/agent_framework_hosting_telegram/__init__.py
++++ b/python/packages/hosting-telegram/agent_framework_hosting_telegram/__init__.py
+@@ -10,6 +10,7 @@ from ._parsing import (
+     telegram_chat_id,
+     telegram_command,
+     telegram_media_file_id,
++    telegram_message_id,
+     telegram_session_id,
+     telegram_to_run,
+ )
+@@ -38,6 +39,7 @@ __all__ = [
+     "telegram_from_run",
+     "telegram_from_streaming_run",
+     "telegram_media_file_id",
++    "telegram_message_id",
+     "telegram_session_id",
+     "telegram_to_run",
+ ]
+diff --git a/python/packages/hosting-telegram/agent_framework_hosting_telegram/_parsing.py b/python/packages/hosting-telegram/agent_framework_hosting_telegram/_parsing.py
+index e623f48..e510b25 100644
+--- a/python/packages/hosting-telegram/agent_framework_hosting_telegram/_parsing.py
++++ b/python/packages/hosting-telegram/agent_framework_hosting_telegram/_parsing.py
+@@ -135,6 +135,29 @@ def telegram_session_id(update: Mapping[str, Any], *, bot_id: int) -> str | None
+     return f"telegram:{bot_id}:{sender_id}" if isinstance(sender_id, int) else None
+ 
+ 
++def telegram_message_id(update: Mapping[str, Any]) -> int | None:
++    """Return the id of the message an update refers to.
++
++    Reads ``message.message_id`` / ``edited_message.message_id``, falling back to
++    ``callback_query.message.message_id`` for callback-only updates.
++
++    Args:
++        update: A Telegram Bot API ``Update`` object.
++
++    Returns:
++        The message id, or ``None`` if the update carries none of the supported shapes.
++    """
++    message = _inner_message(update)
++    if message is None:
++        callback_query = _callback_query(update)
++        candidate = callback_query.get("message") if callback_query is not None else None
++        if not isinstance(candidate, Mapping):
++            return None
++        message = cast("Mapping[str, Any]", candidate)
++    message_id = message.get("message_id")
++    return message_id if isinstance(message_id, int) else None
++
++
+ def telegram_callback_query_id(update: Mapping[str, Any]) -> str | None:
+     """Return the callback query id from an update, if present.
+ 
+diff --git a/python/packages/hosting-telegram/tests/hosting_telegram/test_parsing.py b/python/packages/hosting-telegram/tests/hosting_telegram/test_parsing.py
+index 7175dca..b4f0665 100644
+--- a/python/packages/hosting-telegram/tests/hosting_telegram/test_parsing.py
++++ b/python/packages/hosting-telegram/tests/hosting_telegram/test_parsing.py
+@@ -14,6 +14,7 @@ from agent_framework_hosting_telegram import (
+     telegram_chat_id,
+     telegram_command,
+     telegram_media_file_id,
++    telegram_message_id,
+     telegram_session_id,
+     telegram_to_run,
+ )
+@@ -55,6 +56,17 @@ class TestTelegramChatId:
+         assert telegram_chat_id(update) is None
+ 
+ 
++class TestTelegramMessageId:
++    def test_reads_message_id(self) -> None:
++        assert telegram_message_id({"message": {"message_id": 7}}) == 7
++
++    def test_reads_callback_message_id(self) -> None:
++        assert telegram_message_id({"callback_query": {"message": {"message_id": 9}}}) == 9
++
++    def test_unsupported_update_returns_none(self) -> None:
++        assert telegram_message_id({"update_id": 1}) is None
++
++
+ class TestTelegramSessionId:
+     def test_private_chat_uses_bot_and_user_id(self) -> None:
+         assert telegram_session_id(_message_update(text="hi"), bot_id=123) == "telegram:123:777"

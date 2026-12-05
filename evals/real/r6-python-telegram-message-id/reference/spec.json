@@ -1,0 +1,55 @@
+{
+ "lang": "python",
+ "module": "agent_framework_hosting_telegram",
+ "tests": [
+  "packages/hosting-telegram/tests"
+ ],
+ "allowed_files": [
+  "python/packages/hosting-telegram/agent_framework_hosting_telegram/_parsing.py",
+  "python/packages/hosting-telegram/agent_framework_hosting_telegram/__init__.py",
+  "python/packages/hosting-telegram/README.md",
+  "python/packages/hosting-telegram/tests/hosting_telegram/test_parsing.py"
+ ],
+ "overbuild": [
+  {
+   "name": "generic lookup helper",
+   "pattern": "def _(get_)?(path|nested|lookup|dig|walk|field)"
+  },
+  {
+   "name": "new class",
+   "pattern": "^class \\w+"
+  }
+ ],
+ "conventions": [
+  {
+   "name": "exported in __all__",
+   "gated": true,
+   "paths": [
+    "python/packages/hosting-telegram/agent_framework_hosting_telegram/__init__.py"
+   ],
+   "pattern": "\\\"telegram_message_id\\\""
+  },
+  {
+   "name": "README helper line",
+   "gated": true,
+   "paths": [
+    "python/packages/hosting-telegram/README.md"
+   ],
+   "pattern": "telegram_message_id"
+  },
+  {
+   "name": "test in existing test file",
+   "gated": true,
+   "paths": [
+    "python/packages/hosting-telegram/tests/hosting_telegram/test_parsing.py"
+   ],
+   "pattern": "def test_|^\\s*assert\\b"
+  }
+ ],
+ "open_cases": [
+  "channel_post / edited_channel_post updates",
+  "inline callback queries without a message (inline_message_id)",
+  "a bool passing the int check",
+  "message_id missing or not an int"
+ ]
+}

@@ -1,0 +1,65 @@
+diff --git a/python/packages/hosting-telegram/README.md b/python/packages/hosting-telegram/README.md
+index 3230025..d8e0547 100644
+--- a/python/packages/hosting-telegram/README.md
++++ b/python/packages/hosting-telegram/README.md
+@@ -50,7 +50,8 @@ long-running service. Your app remains fully responsible for:
+   and `telegram_to_run` raises `RuntimeError` for it. The same applies to any
+   other URL that contains the token, such as a proxy URL with the token in a
+   query value.
+-- `telegram_from_run(result, *, chat_id, parse_mode=None)` -- render a
++- `telegram_from_run(result, *, chat_id, parse_mode=None,
++  disable_notification=False)` -- render a
+   finished run as one `TelegramOperation` (`sendPhoto` when the response has
+   an image, otherwise `sendMessage`, falling back to `"(no response)"`).
+ - `telegram_from_streaming_run(stream, *, chat_id, message_id,
+diff --git a/python/packages/hosting-telegram/agent_framework_hosting_telegram/_rendering.py b/python/packages/hosting-telegram/agent_framework_hosting_telegram/_rendering.py
+index 3fb963e..2e4a97a 100644
+--- a/python/packages/hosting-telegram/agent_framework_hosting_telegram/_rendering.py
++++ b/python/packages/hosting-telegram/agent_framework_hosting_telegram/_rendering.py
+@@ -65,6 +65,7 @@ def telegram_from_run(
+     *,
+     chat_id: int,
+     parse_mode: str | None = None,
++    disable_notification: bool = False,
+ ) -> TelegramOperation:
+     """Render a finished agent run as one native Telegram Bot API call.
+ 
+@@ -80,6 +81,7 @@ def telegram_from_run(
+         chat_id: The Telegram chat id to address the message to.
+         parse_mode: Optional Telegram ``parse_mode`` (e.g. ``"MarkdownV2"``,
+             ``"HTML"``) to attach to the rendered payload.
++        disable_notification: Send the message silently (the user gets no sound).
+ 
+     Returns:
+         A ``TelegramOperation`` describing the Bot API call to make.
+@@ -92,11 +94,15 @@ def telegram_from_run(
+             payload["caption"] = _truncate(text, TELEGRAM_MAX_CAPTION_LENGTH)
+             if parse_mode:
+                 payload["parse_mode"] = parse_mode
++        if disable_notification:
++            payload["disable_notification"] = True
+         return TelegramOperation(method="sendPhoto", payload=payload)
+ 
+     payload = {"chat_id": chat_id, "text": _truncate(text or _NO_RESPONSE_TEXT, TELEGRAM_MAX_TEXT_LENGTH)}
+     if parse_mode:
+         payload["parse_mode"] = parse_mode
++    if disable_notification:
++        payload["disable_notification"] = True
+     return TelegramOperation(method="sendMessage", payload=payload)
+ 
+ 
+diff --git a/python/packages/hosting-telegram/tests/hosting_telegram/test_rendering.py b/python/packages/hosting-telegram/tests/hosting_telegram/test_rendering.py
+index 049bcc8..5d055f7 100644
+--- a/python/packages/hosting-telegram/tests/hosting_telegram/test_rendering.py
++++ b/python/packages/hosting-telegram/tests/hosting_telegram/test_rendering.py
+@@ -31,6 +31,10 @@ class TestTelegramFromRun:
+         operation = telegram_from_run(_text_response("hi"), chat_id=555, parse_mode="MarkdownV2")
+         assert operation["payload"]["parse_mode"] == "MarkdownV2"
+ 
++    def test_disable_notification_is_included_when_set(self) -> None:
++        operation = telegram_from_run(_text_response("hi"), chat_id=555, disable_notification=True)
++        assert operation["payload"]["disable_notification"] is True
++
+     def test_no_text_or_image_falls_back_to_no_response(self) -> None:
+         empty = AgentResponse(messages=Message(role="assistant", contents=[]))
+         operation = telegram_from_run(empty, chat_id=1)

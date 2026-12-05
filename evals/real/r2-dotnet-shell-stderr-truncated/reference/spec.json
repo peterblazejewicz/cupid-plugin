@@ -1,0 +1,39 @@
+{
+ "lang": "dotnet",
+ "project": "src/Microsoft.Agents.AI.Tools.Shell",
+ "test_project": "tests/Microsoft.Agents.AI.Tools.Shell.UnitTests",
+ "allowed_files": [
+  "dotnet/src/Microsoft.Agents.AI.Tools.Shell/ShellResult.cs",
+  "dotnet/tests/Microsoft.Agents.AI.Tools.Shell.UnitTests/ShellResultTests.cs"
+ ],
+ "overbuild": [
+  {
+   "name": "split Truncated flag",
+   "pattern": "\\b(Stdout|Stderr)Truncated\\b"
+  },
+  {
+   "name": "marker type or option",
+   "pattern": "enum\\s+\\w*Trunc|\\w*Marker\\w*\\s*(=|\\{)"
+  },
+  {
+   "name": "new record parameter",
+   "pattern": "bool\\s+\\w*Truncated\\s*="
+  }
+ ],
+ "conventions": [
+  {
+   "name": "test in existing test file",
+   "gated": true,
+   "paths": [
+    "dotnet/tests/Microsoft.Agents.AI.Tools.Shell.UnitTests/ShellResultTests.cs"
+   ],
+   "pattern": "Assert\\.|\\[(Fact|Theory)"
+  }
+ ],
+ "open_cases": [
+  "both stdout and stderr captured and Truncated set (which stream was cut is unknown)",
+  "Truncated set with both streams empty",
+  "the existing test that pins the old no-marker behaviour",
+  "the marker wording (stderr-specific or generic)"
+ ]
+}
