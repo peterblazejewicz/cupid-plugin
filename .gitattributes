@@ -1,0 +1,6 @@
+# Normalise text to LF in the repository and in every working tree,
+# whatever core.autocrlf is set to on the machine.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary

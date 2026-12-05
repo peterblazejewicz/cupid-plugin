@@ -1,0 +1,13 @@
+{
+  "name": "blazejewicz",
+  "owner": { "name": "Piotr Błażejewicz" },
+  "description": "Claude Code plugins by Piotr Błażejewicz.",
+  "plugins": [
+    {
+      "name": "cupid",
+      "source": "./",
+      "description": "Restrains over-engineering in AI-written code with a short guard skill, and reviews changes against Dan North's CUPID properties.",
+      "license": "MIT"
+    }
+  ]
+}

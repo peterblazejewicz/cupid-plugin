@@ -1,0 +1,165 @@
+# About cupid
+
+`cupid` is a Claude Code plugin with two parts:
+
+- **A short over-engineering guard.** It is active while Claude writes code.
+- **A review command.** It reads a finished change through Dan North's CUPID properties.
+
+This document records the facts the design rests on: what CUPID is, what is known about over-engineering in AI-written code, the design decisions and their reasons, and the platform behaviour the plugin relies on. Measured results are in the README, section [Measured](README.md#measured).
+
+## 1. Approach
+
+Use CUPID as a **review lens**. Add a short, checkable **guard**, the only text active while code is written. Do not paste a five-letter acronym into the context and hope. Treat every addition to the plugin as a hypothesis until the eval shows an effect.
+
+## 2. CUPID
+
+Dan North defined CUPID in "CUPID: for joyful coding" (10 Feb 2022). He restated the five properties as his definition of "good code" in "Best Simple System for Now" (3 Feb 2025). [cupid.dev](https://cupid.dev/) carries the essay text under CC BY 4.0; its Resources page is still a placeholder. North has not published the per-property follow-up articles the 2022 essay announced, and he has said nothing about CUPID and AI.
+
+| Property | 2022 tagline | 2022 sub-characteristics | 2025 restatement |
+|---|---|---|---|
+| Composable | "plays well with others" | small surface area; intention-revealing; minimal dependencies | "plays nice with other code; has minimal dependencies" |
+| Unix philosophy | "does one thing well" | a simple, consistent model; single purpose (outside-in) vs. single responsibility (inside-out) | "does one and only one thing; obviously and comprehensively" |
+| Predictable | "does what you expect" | behaves as expected; deterministic; observable | "in its behaviour, observability, runtime characteristics, failure modes; also in what happens when you change it" |
+| Idiomatic | "feels natural" | language idioms; local idioms | "uses patterns and idioms familiar to a developer experienced in this technology" |
+| Domain-based | "the solution domain models the problem domain in language and structure" | domain-based language, structure, boundaries | "intention-revealing in naming, behaviour, and code structure" |
+
+North chose **properties over principles**. With principles "you are either compliant or you are not". Properties give "a clear direction of travel", towards "a goal or centre to move towards". He calls the properties "mutually reinforcing", and says "everything is a trade-off". He also says "predictability is a generalization of testability", and adds that where tests are missing, "it should be easy to write some".
+
+The link to over-engineering is in "CUPID: the back story" (16 Mar 2021), North's critique of SOLID:
+
+- "The real principle here is *option* inversion."
+- "mostly all you ever need is a `main` method"
+- He warns of codebases where "each class is backed by exactly one interface".
+- "All code is cost."
+- On the Interface Segregation Principle, a pattern "is a strategy that works in a given context".
+
+## 3. Evidence on AI-written code
+
+- **Zhu, Tsantalis, Rigby, "AI-Generated Smells" (arXiv 2605.02741, May 2026).**
+  - Agents produce more Long Method smells: Qwen-Coder-480B produced 11 against a human baseline's 1.
+  - Total lines of code was the strongest predictor of architectural smells (ρ = 0.94).
+  - "As models become more capable, they generate increasingly bloated and coupled code."
+  - "Neither functional correctness nor detailed prompting mitigates this decay." That prompting meant detailed requirements and few-shot examples, not design guidance.
+  - No Claude model was studied.
+- **Gloaguen et al. (arXiv 2602.11988, v3).**
+  - Context files "do not generally improve task success rates" and raise inference cost "by over 20% on average". This holds for developer-written files too.
+  - They help with "specifying non-standard coding practices".
+  - Changes "should be rigorously evaluated before deployment".
+- **Mao et al. (arXiv 2603.27130, v3).** In real repositories, differences between AI-written and human-written code "are rather small", and human code has more duplication.
+
+**Consequence.** No published study shows that prompt-level guidance reduces AI code bloat, and one found that detailed prompting did not. So the plugin is small, and it is measured before it grows.
+
+## 4. Design
+
+### 4.1 Guard: generation time
+
+`skills/guard/SKILL.md` holds five rules. They are the plugin's own operationalisation, not North's text.
+
+1. **Option inversion.** No interface, abstract type or injection seam unless (a) two implementations exist now, or (b) it wraps something external or non-deterministic (clock, randomness, network, file system, another service) that the repo's tests already substitute.
+   - "For testability" alone is not a reason.
+   - Where a seam is justified, prefer a function parameter or the platform's own type, such as .NET `TimeProvider`.
+2. **No speculative generality.** No factory, strategy, builder, wrapper, plugin point, config option, generic parameter or optional argument for a need nobody stated. No handling for cases that cannot occur.
+3. **Local idiom first.** Do it the way the nearest similar code does it. Never add a second way to do something the repo already does. Add a new dependency only when the standard library and the existing dependencies cannot do the job, and say why.
+4. **Smallest sufficient diff.** Mention other improvements; do not make them.
+5. **Consolidate.** Before finishing:
+   - delete unused code;
+   - inline single-use wrappers that only forward a call or rename something;
+   - remove files the change does not need.
+
+The guard ends with a short report: new files, types and dependencies, with a reason for each new abstraction. It also lists the cases left unhandled and the assumptions made where the request was open.
+
+This splits decisions in two:
+
+- **Structural choices are the guard's to make.** An unrequested optional clock parameter, for example, is simply not written.
+- **Behavioural choices stay with the user.** Whether a sequence should reset each year, for example: the guard names the choice it made and what it left out, so the user can change it in one sentence.
+
+**Precedence.** An explicit user request or a documented repo convention beats any guard rule; the guard follows it. The review reports such a conflict; it does not recommend overriding the convention.
+
+### 4.2 Review: the lens
+
+`/cupid:review [path | git-range]` runs `skills/review/SKILL.md` in a forked subagent, `cupid:reviewer`. The subagent has no edit tools. Its prompt limits Bash to git read commands; that limit is an instruction, not an enforced permission.
+
+The report has three parts:
+
+1. **The guard as counted facts.** New files, new interfaces and abstract types, new dependencies, new input checks and error-handling branches, and lines added and removed, for production code. Tests are listed separately and are never a finding. The reviewer cannot see the request, so each input-handling item is worded "delete unless the task asked for it"; for a git range, the commit messages count as the task.
+2. **The lens.** A direction (better / same / worse) with `file:line` evidence, only for the properties the change touches.
+3. **At most 5 findings,** each `fix` (guard) or `consider` (lens).
+
+There is no MUST/SHOULD and no "blocker", in line with North's "direction of travel".
+
+### 4.3 What the plugin deliberately does not do
+
+| Not included | Reason |
+|---|---|
+| CUPID property rules at generation time ("inject non-determinism", "add observability", "add domain types", "handle every edge case", "tests are mandatory") | Each is an instruction to add code, and it contradicts the guard. They survive as review questions. |
+| Compliance levels (MUST/SHOULD, "blocker") | They contradict North's properties-over-principles framing. |
+| Per-property reference files, numbered rule catalogues, per-stack files | Speculative before any measurement. A stack file comes back when real reviews show a stack-specific miss. |
+| Formatter hook | Plugin hooks fire in every repo where the plugin is enabled. Formatting belongs to each repo's own tools. |
+| Shell injection (`` !`cmd` ``) in the review skill | A failing command aborts the whole skill, and `git diff HEAD` fails in a repo with no commits. The reviewer runs git itself. |
+| An always-on instruction file | A plugin cannot ship one, because a plugin's `CLAUDE.md` is not loaded. Always-on text is also the costliest form of guidance. |
+| A refactor command | Deferred until review findings show which refactors people accept. |
+
+### 4.4 .NET notes, checked against primary sources
+
+- **.NET.** `TimeProvider` is the platform abstraction for time (.NET 8+, with a package for older targets). Injecting it is the idiomatic seam. A new `IClock` is not.
+- **.NET.** The Framework Design Guidelines say "DO NOT seal classes without having a good reason to do so". "Sealed by default" is not a .NET idiom; follow the repo's own practice.
+
+## 5. Platform facts the plugin relies on
+
+### Claude Code
+
+- **Skill listing budget.** Skill descriptions share a budget of 1% of the context window. Claude Code drops the descriptions of the least-invoked skills first, and a combined `description` and `when_to_use` is cut at 1,536 characters. The guard's description is about use ("whenever writing or changing code"), so it should be invoked often and keep its place; this was not measured.
+- **`disable-model-invocation: true`.** Claude cannot invoke the skill on its own, and its description is not in context. The review is user-invoked by design.
+- **`context: fork` with `agent:`.** The skill body becomes the prompt of a subagent that does not see the conversation, so the review skill must stand alone.
+- **Plugin agent names.** A plugin agent is registered as `<plugin>:<agent>`. `agent: cupid:reviewer` in a plugin skill resolves to it.
+- **Plugin subagents ignore some fields:** `permissionMode`, `hooks`, `mcpServers` and `initialPrompt`.
+- **A plugin cannot ship always-on instructions.** A `CLAUDE.md` at the plugin root is not loaded.
+- **`AGENTS.md`.** Claude Code 2.1.277+ reads `AGENTS.md` directly only when there is no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or any directory above it. A `CLAUDE.md` that imports `AGENTS.md` works in every case. This repository uses `.claude/CLAUDE.md` with `@../AGENTS.md`, because `claude plugin validate . --strict` rejects a `CLAUDE.md` at a plugin root.
+- **Plugin hooks** fire in every session where the plugin is enabled.
+- **`claude plugin validate . --strict`** checks manifests, skills and agents. It does not follow symlinks.
+- **`claude plugin eval`:**
+  - **Arms.** It runs each case with the plugin and again without it.
+  - **Runs are child processes.** Each run is a `claude -p` child in an empty directory. A child uses `ANTHROPIC_API_KEY` whenever it is set; otherwise the run counts against the subscription.
+  - **Cost reporting.** The reported cost is a list-price estimate, and `--max-cost-usd` caps that estimate, not billing.
+  - **Judges.** `llm` judges vote three times. A judge that reads the whole trace (`focus: trace`) costs several times more than one that reads the final message or one file.
+  - **Filters.** `--case` takes a single glob.
+  - **Shell tools.** Granting shell tools needs a sandbox backend. Native Windows has none, so the suite's cases need no shell and run anywhere.
+
+### Antigravity (planned after v0)
+
+- **Rules.** `.agents/rules/*.md` need `trigger: always_on | model_decision | glob | manual`. An invalid trigger is silently discarded. Only immediate children of `rules/` are scanned. `@[label](path)` inlines a file.
+- **Skills.** Skills use the same `SKILL.md` format, at `.agents/skills/<name>/`. The documented frontmatter is `name` and `description`.
+- **Agents.** Custom agents (`.agents/agents/<name>.md`) use Antigravity tool names and model values (`inherit`, `flash`, `pro`), so a Claude agent file cannot be reused.
+- **Plugins.** A Claude-format plugin needs its own `.antigravity-plugin/plugin.json`. Install it by copy, not through a symlink or directory junction. An Antigravity plugin can carry `rules/AGENTS.md`, which gives it an always-on slot.
+
+## 6. Evaluation
+
+- **Suite.** The `evals/` suite has three kinds of case:
+  - 6 code tasks that tempt over-engineering (C#, Python, TypeScript);
+  - 2 negative tasks, where an abstraction or an existing seam is correct;
+  - 4 trigger tasks, which check that the guard loads when code is written and not otherwise.
+- **Graders.** An llm judge checks correctness; regex and tool-count graders check structure. Code lines and type declarations are counted from each run's trace.
+- **Gate G0 (v0 eval gate).** v0, the first release (plugin version 0.1.0), must meet four conditions:
+  - lower median code lines in at least 4 of 6 tasks, types not higher, and no loss of correctness;
+  - no loss on the negative tasks;
+  - reliable triggering;
+  - cost within 20%.
+- **Result.** v0 passes G0 as amended: after the first run, the type condition changed from "lower" to "not higher" (see `evals/README.md`). The numbers and examples are in the README.
+
+## 7. Roadmap
+
+| Item | Comes back when |
+|---|---|
+| Antigravity manifest and `rules/AGENTS.md` | Next step after G0; check how Antigravity treats Claude-only frontmatter keys. |
+| A broader review check | The current check has 14 outputs used for tuning and 7 fresh ones, from one model and small tasks. Rerun on real repositories and other models. |
+| Use on real repositories | Needed to judge the under-handling risk (fewer input checks) beyond small tasks. |
+| One stack file | Reviews on real code show a stack-specific miss. |
+| Narrow guard description; always-on diagnostic run | Triggering degrades. |
+
+## Sources
+
+- Dan North, [CUPID: for joyful coding](https://dannorth.net/blog/cupid-for-joyful-coding/) (2022); [CUPID: the back story](https://dannorth.net/blog/cupid-the-back-story/) (2021); [Best Simple System for Now](https://dannorth.net/blog/best-simple-system-for-now/) (2025); [cupid.dev](https://cupid.dev/) (CC BY 4.0).
+- [arXiv 2605.02741](https://arxiv.org/abs/2605.02741), [arXiv 2602.11988](https://arxiv.org/abs/2602.11988), [arXiv 2603.27130](https://arxiv.org/abs/2603.27130).
+- Claude Code docs: [skills](https://code.claude.com/docs/en/skills), [subagents](https://code.claude.com/docs/en/sub-agents), [memory](https://code.claude.com/docs/en/memory), [authentication](https://code.claude.com/docs/en/authentication), [costs](https://code.claude.com/docs/en/costs), [plugin evals](https://code.claude.com/docs/en/plugin-evals).
+- Antigravity docs: [rules](https://antigravity.google/docs/rules), [skills](https://antigravity.google/docs/skills), [subagents](https://antigravity.google/docs/subagents).
+- .NET: [TimeProvider](https://learn.microsoft.com/dotnet/standard/datetime/timeprovider-overview), [sealing guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/sealing).

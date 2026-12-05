@@ -1,0 +1,13 @@
+# Local-only working material: never published.
+/docs/
+
+# Eval run output (also ignored by evals/.gitignore)
+/evals/results/
+
+# Agent and editor state
+.remember/
+.claude/settings.local.json
+.idea/
+
+# Python bytecode
+__pycache__/
