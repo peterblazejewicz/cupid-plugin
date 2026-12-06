@@ -51,17 +51,27 @@ copilot plugin install cupid@blazejewicz
 ```
 
 To pin a release, add it to the marketplace address:
-`peterblazejewicz/cupid-plugin#v0.3.0`.
+`peterblazejewicz/cupid-plugin#v0.3.1`.
+
+In Copilot, loading the guard is up to you. Copilot loads a skill only when it
+judges that the skill fits the request, and in our checks it did not load the
+installed guard in any of 8 coding runs. Add this line to your repository's
+`AGENTS.md`:
+
+```markdown
+- Before you write or change code, use the cupid `guard` skill and follow it.
+```
+
+With it, Copilot loaded the guard before the first edit in 6 of 6 runs.
 
 For Antigravity, which has no third-party marketplaces:
 
 ```text
-agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.3.0/antigravity
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.3.1/antigravity
 ```
 
-The guard and `/cupid:review` work the same way in both. In Copilot, the
-built-in `/review` is a different command. The measurements below are from
-Claude Code only.
+`/cupid:review` works the same way in both. In Copilot, the built-in `/review`
+is a different command. The measurements below are from Claude Code only.
 
 ## Use
 

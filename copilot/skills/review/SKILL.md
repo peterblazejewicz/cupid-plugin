@@ -1,6 +1,6 @@
 ---
 name: review
-description: Reviews a change against the over-engineering guard and Dan North's CUPID properties. Use only when the user asks for a cupid review.
+description: Reviews a change against the over-engineering guard and Dan North's CUPID properties. Use only when the user types /cupid:review or asks for a cupid review by name, not for other review requests.
 argument-hint: "[path | git-range]"
 ---
 
