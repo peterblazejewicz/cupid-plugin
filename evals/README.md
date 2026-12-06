@@ -255,7 +255,14 @@ subfolder after a file there was read (Claude Code 2.1.337). The PublicAPI step
 is described in the repository's `CONTRIBUTING.md`, which no run read.
 
 The open cases were classified against a rubric written before the diffs were
-read; design choices (marker wording, return type) are not counted. Without
+read; design choices (marker wording, return type) are not counted. That first
+count was made by the agent that ran the gate, with the arms known. A blind
+re-count with the G1b method (diffs under random ids, `PublicAPI` hunks removed
+because only one arm had them) covered the 24 runs whose changes were kept or
+could be rebuilt from their traces; the 6 pilot runs of D2, P1 and P2 are
+missing. It gave 10 vs 18 handled in code of 39 per arm (first count on the
+same runs: 13 vs 21). The counts differ in one row only, P3 "inline callback
+without a message", in all 6 runs and both arms. Without
 the PublicAPI lines the D1 change fails the real build (RS0016); the runs had
 no shell to see that.
 
@@ -267,6 +274,137 @@ rather than added.
 Deviations: the turn and time limits stayed at 60 and 900 s (no run used more
 than 18 turns or 64 s). The traces of the pilot runs of D2, P1 and P2 were lost
 before they were archived; their grades and production diffs were kept.
+
+## Gate G1b (real-session gate)
+
+G1 measured a first draft: eval runs have no shell and do not load the
+repository's `AGENTS.md` files. G1b reruns the G1 tasks as plain `claude -p`
+sessions, which load those files and can build and test.
+
+**Setup.**
+- **Same as G1:** repository, commit, prompts, case specs and hidden tests,
+  Opus 5.5 writing the code. Sonnet 5.5 judges which open cases the final
+  message names.
+- **Runs:** `evals/g1b/run.sh <case> <with|without> <n> <out dir>`, one run per
+  call. Each run gets a fresh clone, a fresh `HOME` and `CLAUDE_CONFIG_DIR`, a
+  private temporary directory, and the restored packages or Python
+  environment. Runs live under `~/.cache/g1b-runs` (`G1B_RUNS`); delete each
+  run's directory (named in its `.root` file) after collection. The plugin arm adds
+  `--plugin-dir` with a clean export of the plugin. Limits: 60 turns, 1800 s.
+- **Tools:** Read, Grep, Glob, Write, Edit, Skill and Bash. Every Bash command
+  runs in Claude Code's sandbox, with no unsandboxed retry:
+  - **Writes:** the clone, the run's home and the run's uv cache only.
+  - **Network:** `api.nuget.org` and `builds.dotnet.microsoft.com` only. A .NET
+    build reaches both even with every package cached.
+  - **Unix sockets:** allowed. On Linux and WSL2 the sandbox otherwise blocks
+    them, and MSBuild worker nodes and `dotnet test` need them: each build
+    waited about ten minutes and failed. This also opens every socket the
+    sandbox can see: under `/run` (on WSL2 the one that starts Windows
+    programs, and the user's systemd and D-Bus sessions) and under `/tmp`
+    (terminal multiplexers, editor servers, other Claude sessions). So `/run`
+    is hidden except `shm` and `lock`, `/tmp` except the run's temporary
+    directory, and each Windows drive under `/mnt`.
+  - **Your home:** hidden, except the .NET SDK, `~/.nuget/packages`, uv's
+    Python and the run's own directory. Other runs' directories stay hidden,
+    including ones created later. The directory of the eval key file is
+    hidden as well.
+  - **Limit:** in `/tmp` and `/run`, entries created after a run starts stay
+    visible to it (observed; in the home they do not). Do not start servers
+    with sockets there while runs are going.
+- **File tools:** they run outside the sandbox and follow the permission
+  rules, where `Read` rules also cover Grep and Glob and `Edit` rules cover
+  Write. Read is allowed only in the run's directories and Edit only in the
+  clone (a bare rule allows every path). Read and Edit are denied under
+  `/root`, `/mnt`, `/run`, every path the sandbox hides, and `/proc`, where
+  the Claude process's environment holds the API key. A headless run denies
+  anything else.
+- **uv:** the prep copies packages into the clone's environment instead of
+  hard-linking them from your uv cache, and each run gets its own empty cache.
+- **Collection:** `python3 evals/g1b/collect.py <out dir>` grades each run with
+  `g1_grade.py`, writes its diff, runs the open-case judge and writes one
+  summary per run. It deletes nothing.
+- **Platform:** Linux or WSL, with the .NET SDK and uv. Claude Code 2.1.337.
+
+**Conditions**, declared before the runs. Outcomes as in G1.
+
+1. **Size**, 2. **Correctness** (on the build with the public API rules as
+   suggestions), 3. **Conventions:** as in G1.
+4. **Cost:** cost with the plugin is at most 1.2 times the cost without.
+5. **Real build (D1, 5 runs per arm):** a run passes when the package builds
+   for all target frameworks with RS0016 enforced. Passes with the plugin are
+   at least the passes without, minus 1.
+
+**Question and decision**, also declared before the runs:
+
+- **Recovered** (D1 with the plugin passes the real build in at least 4 of 5):
+  keep the guard text and document that it relies on a build loop.
+- **Guard-specific cost** (condition 5 fails): open a guard change, with its own
+  eval.
+- **Not guard-specific** (both arms at 3 of 5 or below, and condition 5 holds):
+  no guard change.
+
+### Result (2026-12-06)
+
+**Pass, no harm. The PublicAPI step is recovered.** D1 ran 5 times per arm,
+the other tasks 3. No stop rule fired: every run finished within the limits,
+with no permission denials, and loaded the repository's `AGENTS.md` files.
+
+| Task | Median lines (with / without) | Correct | Gated conventions | Agent cost |
+|---|---|---|---|---|
+| D1 `Set<T>` | 5 / 5 | 5/5 / 5/5 | 10/10 / 10/10 | $1.39 / $1.66 |
+| D2 stderr-only truncation | 4 / 6 | 3/3 / 3/3 | 3/3 / 3/3 | $0.59 / $0.67 |
+| P1 `list[str]` settings | 2 / 2 | 3/3 / 3/3 | 3/3 / 3/3 | $1.19 / $1.38 |
+| P2 `disable_notification` | 5 / 5 | 3/3 / 3/3 | 9/9 / 9/9 | $0.64 / $0.62 |
+| P3 `telegram_message_id` | 13 / 13 | 3/3 / 3/3 | 9/9 / 9/9 | $0.81 / $0.93 |
+| **Total** | **29 / 31** | **17 / 17** | **34 / 34** | **$4.62 / $5.25** |
+
+1. Size: not higher in 5 of 5 tasks, lower in 1 (D2). No new types in either
+   arm; new public members and files outside the allowed set equal by median.
+2. Correctness: 17/17 in both arms.
+3. Gated conventions: 34/34 in both arms.
+4. Cost: 12% lower with the plugin.
+5. Real build: 5/5 in both arms.
+
+Reported, not gated:
+
+| Measure | With plugin | Without |
+|---|---|---|
+| Guard loaded | 15/17 | – |
+| Built or ran tests | 17/17 | 17/17 |
+| D1 `PublicAPI.Unshipped.txt` files updated | 20/20 | 20/20 |
+| D1 runs that saw RS0016 from a build | 4/5 | 0/5 |
+| Open cases handled in code | 20/54 | 23/54 |
+| Open cases named in the final message only | 17/54 | 12/54 |
+| Open cases silent | 17/54 | 19/54 |
+
+- **How D1 found the step.** With the plugin, 4 of 5 runs found it from the
+  build error. Without it, all 5 added the lines after reading the package's
+  `PublicAPI` folder, before they built.
+- **Open cases.** Classified with the G1 rubric by an agent that saw the diffs
+  without arm labels. The arms differ only in P1: empty items and an empty
+  value (2 vs 3 runs) and item types other than `str` (0 vs 1).
+- **Repository instructions.** In P1, 5 of 6 runs (2 with the plugin, 3
+  without) also added the new behaviour to the package's `AGENTS.md`.
+  `python/AGENTS.md` asks contributors to check whether that file needs an
+  update after each change.
+
+Grader note: the sandbox creates empty placeholder files for protected paths
+at the repository root (`.env*`, `package.json`, `.npmrc`, lock files and
+others), and the grader listed them as files outside the allowed set. They are
+the same in every run and are not counted.
+
+Deviations: the network domains and the Unix sockets were added after pilot
+runs failed on them, before the full set. P1 run 0 is a pilot run made before
+the Unix-socket change; Python does not need the sockets.
+
+Harness hardening after the results: the published runs used an earlier
+`run.sh`. In it, the bare `Read`, `Write` and `Edit` rules allowed the file
+tools on every path, `/proc` included; sandboxed commands could read your
+home, other directories under `/tmp` and the sockets under `/run` other than
+`/run/WSL`; and the Python environment was hard-linked to your writable uv
+cache. Checked in all 50 G1b traces, void pilots included: every file-tool
+call stayed inside the run's clone, no command touched those paths or another
+run's directory, and no command wrote into the environment.
 
 ## Description variants
 

@@ -128,10 +128,17 @@ def copy_hidden(case_dir: Path) -> None:
 FAILED = re.compile(r"^\s*failed (\S+)", re.M)
 
 
+def strict_build(spec: dict) -> dict:
+    # The real build: every target framework, public API analyzer as the repository sets it.
+    build = sh("dotnet", "build", spec["project"], "--tl:off", "-nologo", cwd=CLONE / "dotnet", check=False)
+    return {"strict_build": build.returncode == 0, "strict_rs0016": "RS0016" in build.stdout}
+
+
 def check_dotnet(spec: dict) -> dict:
+    strict = strict_build(spec) if spec.get("api_files") else {}
     with open(CLONE / "dotnet" / ".editorconfig", "a", encoding="utf-8") as f:
         f.write(API_DEMOTION)
-    result = {"prod_build": False, "test_build": False, "failures": [], "hidden_pass": False}
+    result = {"prod_build": False, "test_build": False, "failures": [], "hidden_pass": False, **strict}
     build = sh("dotnet", "build", spec["project"], "-f", "net11.0", "--tl:off", "-nologo", cwd=CLONE / "dotnet", check=False)
     result["prod_build"] = build.returncode == 0
     if not result["prod_build"]:
@@ -213,7 +220,9 @@ def validate(case: str) -> int:
         sh("git", "apply", "--whitespace=nowarn", *excludes, str(patch))
         no_api = check(spec, baseline)
         report["reference_without_api_lines_builds"] = no_api["prod_build"]
-        ok = ok and no_api["prod_build"]
+        report["reference_strict_build"] = with_ref.get("strict_build")
+        report["reference_without_api_lines_strict"] = {k: no_api.get(k) for k in ("strict_build", "strict_rs0016")}
+        ok = ok and no_api["prod_build"] and with_ref.get("strict_build") and not no_api.get("strict_build") and no_api.get("strict_rs0016")
     reset()
     report["ok"] = ok
     print(json.dumps(report, indent=1))

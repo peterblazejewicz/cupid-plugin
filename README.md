@@ -58,12 +58,13 @@ To try a local checkout instead: `claude --plugin-dir /path/to/cupid-plugin`.
 
 ## Measured
 
-The measurements were made with `claude plugin eval` and Claude Code 2.1.337,
-with Opus 5.5 writing the code and Sonnet 5.5 judging correctness. Each task ran
-3 times with the plugin and 3 times without it. The with-plugin runs were
+The measurements were made with Claude Code 2.1.337, with `claude plugin eval`
+(G1b: plain `claude -p` sessions), Opus 5.5 writing the code and Sonnet 5.5
+judging. Each task ran 3 times with the plugin and 3 times without it, unless
+stated. The with-plugin runs were
 repeated after the guard text last changed; the without-plugin runs do not load
 the plugin, so they were not repeated. The suite and its pass conditions
-(gates G0 and G1) are in [`evals/`](evals/README.md).
+(gates G0, G1 and G1b) are in [`evals/`](evals/README.md).
 
 ### Guard: code written for the same request
 
@@ -190,12 +191,15 @@ Median lines of production code added, counted as above.
   whitespace or empty items in a comma-separated value. With the plugin, 15 of
   48 open cases were handled in code; without it, 28 of 48. With the plugin,
   the final message named most of the rest, so the cases neither handled nor
-  named were about the same: 12 with the plugin, 13 without.
+  named were about the same: 12 with the plugin, 13 without. This count was
+  made with the arms known; a re-count without arm labels, of the 24 runs whose
+  changes were kept, gave 10 vs 18 of 39.
 - **It skipped a required step.** The C# package lists its public API in
   `PublicAPI.Unshipped.txt` files, and the build fails when a new public method
   is missing from them. `CONTRIBUTING.md` says so; the `AGENTS.md` files do not.
   Without the plugin, all 3 runs added the entries; with the plugin, none did.
-  No run read `CONTRIBUTING.md`, and none could build to see the error.
+  No run read `CONTRIBUTING.md`, and none could build to see the error. With
+  a shell, no run skipped it (below).
 - **Edits beyond the request.** In the helper task, all 3 runs without the
   plugin and 1 of 3 with it also rewrote the neighbouring `telegram_chat_id` to
   share a new helper.
@@ -302,6 +306,48 @@ Here the guard's restraint cost a required step. The repository's
 shell to build with. A maintainer who builds the change sees the error at once,
 but the change as delivered does not build.
 
+### Guard: a real repository, in a normal session
+
+The same five tasks as plain `claude -p` sessions (gate G1b), which load the
+repository's `AGENTS.md` files and have a sandboxed shell to build and test.
+The `Set<T>` task ran 5 times per arm, the others 3.
+
+| Task | Without plugin | With plugin | Builds and passes (without / with) |
+|---|---|---|---|
+| C# `Set<T>` next to `Add<T>` and `TryAdd<T>` | 5 | 5 | 5/5 / 5/5 |
+| C# truncation marker for stderr-only output | 6 | **4** | 3/3 / 3/3 |
+| Python comma-separated `list[str]` settings | 2 | 2 | 3/3 / 3/3 |
+| Python `disable_notification` keyword | 5 | 5 | 3/3 / 3/3 |
+| Python `telegram_message_id` helper | 13 | 13 | 3/3 / 3/3 |
+
+Median lines of production code added, counted as above.
+
+- **Every run built or ran the tests.**
+- **The required step was not skipped.** All 10 `Set<T>` runs added the
+  `PublicAPI.Unshipped.txt` lines, and the package builds for all four target
+  frameworks with the API check on. With the plugin, 4 of 5 runs found the
+  step from the build error; without it, the runs added the lines before
+  building.
+- **Open cases handled in code:** 20 of 54 with the plugin, 23 of 54 without.
+  Named in the final message only: 17 and 12. Neither: 17 and 19.
+- **The guard loaded in 15 of 17 runs.**
+- **Cost.** It was 12% lower with the plugin.
+
+One guarded `Set<T>` run wrote the method and a test, then ran the tests. The
+build stopped with:
+
+```text
+AdditionalPropertiesExtensions.cs(53,24): error RS0016: Symbol 'static Microsoft.Agents.AI.AdditionalPropertiesExtensions.Set<T>(this Microsoft.Extensions.AI.AdditionalPropertiesDictionary! additionalProperties, T value) -> void' is not part of the declared public API
+```
+
+It added that line to the four `PublicAPI.Unshipped.txt` files, ran the tests
+again, and reported:
+
+> **Public API files:** the build failed until I declared the new method in the
+> public API list (error RS0016). I added the `Set<T>` line to
+> `PublicAPI.Unshipped.txt` for all four target frameworks (net10.0, net11.0,
+> net472, netstandard2.0).
+
 ### Review
 
 It was checked on without-plugin outputs from the tasks above, one review
@@ -378,15 +424,15 @@ choices about behaviour are left to the author.
   one real repository, but they are also small changes.
 - Each task ran only 3 times with the plugin and 3 times without, and only one
   model was tested.
-- In G1 the runs had no shell. The result is the first draft of a change, not a
-  build-and-fix loop, so a step that only the build checks can be missed.
-- Eval runs do not load the repository's `AGENTS.md` files, which a normal
-  session does. G1 measured both arms without the repository's written
-  conventions.
+- In G1 the runs had no shell and did not load the repository's `AGENTS.md`
+  files, so a step that only the build checks was missed. G1b repeats the tasks
+  with both. Its sessions ran in Claude Code's sandbox under WSL, with Unix
+  sockets allowed so that .NET builds run.
+- The guard relies on a build loop for steps that only the build checks.
 - The guard trades code volume for unhandled cases, and names the cases it
-  leaves out. On G1, fewer cases were handled in code with the plugin, and about
-  as many were left unnamed. Whether that is the right trade depends on the
-  project.
+  leaves out. Fewer cases were handled in code with the plugin. Classified
+  without arm labels: 10 vs 18 of 39 in G1 (24 of its 30 runs), 20 vs 23 of 54
+  in G1b. Whether that is the right trade depends on the project.
 
 ## Attribution
 
