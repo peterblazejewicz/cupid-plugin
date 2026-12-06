@@ -45,7 +45,7 @@ To try a local checkout instead: `claude --plugin-dir /path/to/cupid-plugin`.
 For Antigravity:
 
 ```text
-agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/main/antigravity
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.2.0/antigravity
 ```
 
 Antigravity has no third-party marketplaces, so `cupid@blazejewicz` works in
