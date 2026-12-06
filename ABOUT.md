@@ -131,12 +131,18 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
   - **.NET builds.** Observed with Claude Code 2.1.337 and the .NET 11 SDK under WSL2: with Unix sockets blocked, MSBuild worker nodes fail to open their pipe ("Permission denied"). Each `dotnet build` then waited about ten minutes and failed, and `dotnet test` waited about five; the same build outside the sandbox took 4 s. A `Directory.Build.rsp` with `-m:1` does not help, because the `dotnet` command passes `-maxcpucount` itself. The open feature request [claude-code#44180](https://github.com/anthropics/claude-code/issues/44180) lists MSBuild worker nodes among the tools the block breaks.
   - **WSL2 interop.** The docs: WSL starts a Windows program (`cmd.exe`, anything under `/mnt/c/`) over a Unix socket, so `allowAllUnixSockets` also allows sandboxed commands to start Windows programs. Observed: a `filesystem.denyRead` on `/run/WSL` and on each mount under `/mnt` hides the socket and the Windows drives; a `denyRead` on `/mnt` itself left the drives visible.
 
-### Antigravity (planned after v0)
+### Antigravity
 
 - **Rules.** `.agents/rules/*.md` need `trigger: always_on | model_decision | glob | manual`. An invalid trigger is silently discarded. Only immediate children of `rules/` are scanned. `@[label](path)` inlines a file.
 - **Skills.** Skills use the same `SKILL.md` format, at `.agents/skills/<name>/`. The documented frontmatter is `name` and `description`.
 - **Agents.** Custom agents (`.agents/agents/<name>.md`) use Antigravity tool names and model values (`inherit`, `flash`, `pro`), so a Claude agent file cannot be reused.
 - **Plugins.** A Claude-format plugin needs its own `.antigravity-plugin/plugin.json`. Install it by copy, not through a symlink or directory junction. An Antigravity plugin can carry `rules/AGENTS.md`, which gives it an always-on slot.
+- **Checked with `agy` 1.5.25** (its built-in docs and `agy plugin validate`):
+  - An agent's `tools` must be a YAML list; the validator skips an agent with a comma-separated string. The tools are `read_file` (which covers Claude's Read, Grep and Glob) and `run_command` (Bash).
+  - `context: fork`, `agent` and `disable-model-invocation` are Claude Code keys, and Antigravity does not substitute `$ARGUMENTS`.
+  - Antigravity reads `skills/` and `agents/` from the plugin root, as Claude Code does, so one folder cannot hold a different review skill for each.
+  - `agy plugin install` takes a GitHub URL, including a subfolder (`/tree/<branch>/<path>`). Its marketplaces are Google's two catalogs only, with no command or setting to add another, so a repository cannot act as a marketplace for it ([docs](https://antigravity.google/docs/marketplace/)).
+- **Design decision.** The Antigravity plugin is a separate folder, `antigravity/`. The guard skill is a copy. The review skill starts the subagent `cupid-reviewer`, whose prompt holds the same review steps. `evals/check_antigravity.py` fails when the copies drift. The guard stays a skill, as in Claude Code: in a check run with the default Gemini model, Antigravity read it before its first edit, and `/cupid:review` ran in the subagent.
 
 ## 6. Evaluation
 
@@ -160,7 +166,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 
 | Item | Comes back when |
 |---|---|
-| Antigravity manifest and `rules/AGENTS.md` | Next step after G0; check how Antigravity treats Claude-only frontmatter keys. |
+| An Antigravity eval | The guard's effect there is not measured. If the guard does not load reliably, move it to the plugin's always-on `rules/AGENTS.md`. |
 | A broader review check | The check has 14 outputs used for tuning, 7 fresh ones and 3 from one real repository (1 hit, 1 partial, 1 miss), all from one model. Rerun on more real changes and other models. |
 | More real-repository tasks and models | G1 and G1b have 5 small tasks, one repository and one model, and the size effect is thin. The under-handling trade (fewer cases handled in code: 10 vs 18 of 39 without a shell, 20 vs 23 of 54 with one, both classified without arm labels) needs a larger sample to judge. |
 | One stack file | Reviews on real code show a stack-specific miss. |

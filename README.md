@@ -23,6 +23,7 @@ are in [ABOUT.md](ABOUT.md).
 | `skills/guard/SKILL.md` | Five rules Claude loads before it writes or changes code. Claude invokes it itself. |
 | `skills/review/SKILL.md` | `/cupid:review [path \| git-range]`. You start it, and it runs in a separate reviewer subagent. |
 | `agents/reviewer.md` | The reviewer subagent. It has no edit tools, and its prompt limits Bash to `git status/diff/log/show`. |
+| `antigravity/` | The same plugin for Antigravity: the guard (a copy), the review, and the reviewer subagent `cupid-reviewer`. |
 | `evals/` | The `claude plugin eval` suite behind the numbers below. |
 
 ## Install
@@ -40,6 +41,18 @@ marketplace first:
 ```
 
 To try a local checkout instead: `claude --plugin-dir /path/to/cupid-plugin`.
+
+For Antigravity:
+
+```text
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/main/antigravity
+```
+
+Antigravity has no third-party marketplaces, so `cupid@blazejewicz` works in
+Claude Code only.
+
+The guard and `/cupid:review` work the same way there. The measurements below
+are from Claude Code only.
 
 ## Use
 
