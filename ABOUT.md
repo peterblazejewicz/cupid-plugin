@@ -141,6 +141,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
   - An agent's `tools` must be a YAML list; the validator skips an agent with a comma-separated string. The tools are `read_file` (which covers Claude's Read, Grep and Glob) and `run_command` (Bash).
   - `context: fork`, `agent` and `disable-model-invocation` are Claude Code keys, and Antigravity does not substitute `$ARGUMENTS`.
   - Antigravity reads `skills/` and `agents/` from the plugin root, as Claude Code does, so one folder cannot hold a different review skill for each.
+  - With the plugin installed from GitHub (0.3.1, default model Gemini 4 Neon): Antigravity read the guard before the first edit in 6 of 6 runs of small coding tasks, without any line in `AGENTS.md`. It started the cupid review for 0 of 6 review-like requests that did not ask for one; in all 6 it used another installed plugin's review skill instead. `/cupid:review` started `cupid-reviewer` in 2 of 2 runs, and the reviewer ran only `git status`, `git diff`, `git log` and `read_file`. The subagent's own tool calls are in its transcript, not in the main session's output.
   - `agy plugin install` takes a GitHub URL, including a subfolder (`/tree/<branch>/<path>`). Its marketplaces are Google's two catalogs only, with no command or setting to add another, so a repository cannot act as a marketplace for it ([docs](https://antigravity.google/docs/marketplace/)).
 - **Design decision.** The Antigravity plugin is a separate folder, `antigravity/`. The guard skill is a copy. The review skill starts the subagent `cupid-reviewer`, whose prompt holds the same review steps. `evals/check_ports.py` fails when the copies drift. The guard stays a skill, as in Claude Code: in a check run with the default Gemini model, Antigravity read it before its first edit, and `/cupid:review` ran in the subagent.
 
@@ -183,7 +184,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 
 | Item | Comes back when |
 |---|---|
-| An Antigravity eval | The guard's effect there is not measured. If the guard does not load reliably, move it to the plugin's always-on `rules/AGENTS.md`. |
+| An Antigravity eval | The guard's effect there is not measured; its loading is (6 of 6 runs). If loading degrades, move the guard to the plugin's always-on `rules/AGENTS.md`. |
 | A Copilot eval | The guard's effect there is not measured. The loading and triggering checks are small: 3 tasks and 3 prompts on one toy repository. |
 | An always-on guard for Copilot | Copilot loads an installed plugin's guard only when `AGENTS.md` asks for it. Check whether a plugin hook can supply the guard text, so the extra line is not needed. |
 | A broader review check | The check has 14 outputs used for tuning, 7 fresh ones and 3 from one real repository (1 hit, 1 partial, 1 miss), all from one model. Rerun on more real changes and other models. |
