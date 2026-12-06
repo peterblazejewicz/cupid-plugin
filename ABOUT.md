@@ -142,7 +142,19 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
   - `context: fork`, `agent` and `disable-model-invocation` are Claude Code keys, and Antigravity does not substitute `$ARGUMENTS`.
   - Antigravity reads `skills/` and `agents/` from the plugin root, as Claude Code does, so one folder cannot hold a different review skill for each.
   - `agy plugin install` takes a GitHub URL, including a subfolder (`/tree/<branch>/<path>`). Its marketplaces are Google's two catalogs only, with no command or setting to add another, so a repository cannot act as a marketplace for it ([docs](https://antigravity.google/docs/marketplace/)).
-- **Design decision.** The Antigravity plugin is a separate folder, `antigravity/`. The guard skill is a copy. The review skill starts the subagent `cupid-reviewer`, whose prompt holds the same review steps. `evals/check_antigravity.py` fails when the copies drift. The guard stays a skill, as in Claude Code: in a check run with the default Gemini model, Antigravity read it before its first edit, and `/cupid:review` ran in the subagent.
+- **Design decision.** The Antigravity plugin is a separate folder, `antigravity/`. The guard skill is a copy. The review skill starts the subagent `cupid-reviewer`, whose prompt holds the same review steps. `evals/check_ports.py` fails when the copies drift. The guard stays a skill, as in Claude Code: in a check run with the default Gemini model, Antigravity read it before its first edit, and `/cupid:review` ran in the subagent.
+
+### GitHub Copilot CLI
+
+- **Marketplace.** Copilot reads `marketplace.json`, `.plugin/marketplace.json`, `.github/plugin/marketplace.json` and `.claude-plugin/marketplace.json`, in that order ([plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)). Claude Code reads only `.claude-plugin/`. `copilot plugin marketplace add` takes `owner/repo` or `owner/repo#ref`.
+- **Agents.** An agent's `tools` take Copilot's aliases: `read`, `search`, `execute` ([custom agents](https://docs.github.com/en/copilot/reference/custom-agents-configuration)). A subagent gets the repository's `AGENTS.md` only with `include-custom-instructions: true` ([command reference](https://docs.github.com/en/copilot/reference/cli-command-reference)).
+- **Checked with Copilot CLI 1.0.121 on Windows:**
+  - Installing a plugin by `owner/repo`, URL or local path is deprecated; `plugin@marketplace` is the supported form.
+  - A plugin agent is named `<plugin>:<file name>`, so `agents/reviewer.md` loads as `cupid:reviewer`.
+  - The docs list `Bash` as an alias of `execute`, but an agent with Claude's `Read, Grep, Glob, Bash` got no shell tool. With `execute` it got `powershell`.
+  - `copilot -p` does not expand slash commands. The model reads `/cupid:review <target>` as a request and starts the skill itself. An interactive session expands the command and substitutes `$ARGUMENTS`.
+  - Copilot has a built-in `/review`, a different command from `/cupid:review`.
+- **Design decision.** The Copilot plugin is a separate folder, `copilot/`, listed by `.github/plugin/marketplace.json`, so Claude Code never sees it. The guard skill is a copy. The review skill starts the agent `cupid:reviewer`, whose prompt holds the same review steps, and returns its report unchanged. That skill leaves out `disable-model-invocation`, because in `-p` the model has to start it. `evals/check_ports.py` checks the copies in both folders. The guard stays a skill: in a check run, Copilot loaded it before its first edit. With Copilot's default model, `/cupid:review` with no target and `-p "/cupid:review HEAD~1..HEAD"` both ran in `cupid:reviewer`, which used only `git` commands and returned a report in the plugin's format.
 
 ## 6. Evaluation
 
@@ -167,6 +179,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 | Item | Comes back when |
 |---|---|
 | An Antigravity eval | The guard's effect there is not measured. If the guard does not load reliably, move it to the plugin's always-on `rules/AGENTS.md`. |
+| A Copilot eval | The guard's effect there is not measured, and whether Copilot starts the review without being asked is not measured. |
 | A broader review check | The check has 14 outputs used for tuning, 7 fresh ones and 3 from one real repository (1 hit, 1 partial, 1 miss), all from one model. Rerun on more real changes and other models. |
 | More real-repository tasks and models | G1 and G1b have 5 small tasks, one repository and one model, and the size effect is thin. The under-handling trade (fewer cases handled in code: 10 vs 18 of 39 without a shell, 20 vs 23 of 54 with one, both classified without arm labels) needs a larger sample to judge. |
 | One stack file | Reviews on real code show a stack-specific miss. |
@@ -178,4 +191,5 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 - [arXiv 2605.02741](https://arxiv.org/abs/2605.02741), [arXiv 2602.11988](https://arxiv.org/abs/2602.11988), [arXiv 2603.27130](https://arxiv.org/abs/2603.27130).
 - Claude Code docs: [skills](https://code.claude.com/docs/en/skills), [subagents](https://code.claude.com/docs/en/sub-agents), [memory](https://code.claude.com/docs/en/memory), [authentication](https://code.claude.com/docs/en/authentication), [costs](https://code.claude.com/docs/en/costs), [plugin evals](https://code.claude.com/docs/en/plugin-evals), [sandboxing](https://code.claude.com/docs/en/sandboxing), [settings](https://code.claude.com/docs/en/settings-reference).
 - Antigravity docs: [rules](https://antigravity.google/docs/rules), [skills](https://antigravity.google/docs/skills), [subagents](https://antigravity.google/docs/subagents).
+- GitHub Copilot CLI docs: [plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference), [custom agents](https://docs.github.com/en/copilot/reference/custom-agents-configuration), [command reference](https://docs.github.com/en/copilot/reference/cli-command-reference).
 - .NET: [TimeProvider](https://learn.microsoft.com/dotnet/standard/datetime/timeprovider-overview), [sealing guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/sealing).

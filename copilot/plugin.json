@@ -1,0 +1,8 @@
+{
+  "name": "cupid",
+  "version": "0.3.0",
+  "description": "Restrains over-engineering in AI-written code with a short guard skill, and reviews changes against Dan North's CUPID properties.",
+  "author": { "name": "Piotr Błażejewicz" },
+  "license": "MIT",
+  "homepage": "https://github.com/peterblazejewicz/cupid-plugin"
+}

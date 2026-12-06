@@ -24,6 +24,7 @@ are in [ABOUT.md](ABOUT.md).
 | `skills/review/SKILL.md` | `/cupid:review [path \| git-range]`. You start it, and it runs in a separate reviewer subagent. |
 | `agents/reviewer.md` | The reviewer subagent. It has no edit tools, and its prompt limits Bash to `git status/diff/log/show`. |
 | `antigravity/` | The same plugin for Antigravity: the guard (a copy), the review, and the reviewer subagent `cupid-reviewer`. |
+| `copilot/` | The same plugin for GitHub Copilot CLI: the guard (a copy), the review, and the reviewer agent `cupid:reviewer`. `.github/plugin/marketplace.json` lists it for Copilot. |
 | `evals/` | The `claude plugin eval` suite behind the numbers below. |
 
 ## Install
@@ -42,17 +43,25 @@ marketplace first:
 
 To try a local checkout instead: `claude --plugin-dir /path/to/cupid-plugin`.
 
-For Antigravity:
+For GitHub Copilot CLI:
 
 ```text
-agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.2.0/antigravity
+copilot plugin marketplace add peterblazejewicz/cupid-plugin
+copilot plugin install cupid@blazejewicz
 ```
 
-Antigravity has no third-party marketplaces, so `cupid@blazejewicz` works in
-Claude Code only.
+To pin a release, add it to the marketplace address:
+`peterblazejewicz/cupid-plugin#v0.3.0`.
 
-The guard and `/cupid:review` work the same way there. The measurements below
-are from Claude Code only.
+For Antigravity, which has no third-party marketplaces:
+
+```text
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.3.0/antigravity
+```
+
+The guard and `/cupid:review` work the same way in both. In Copilot, the
+built-in `/review` is a different command. The measurements below are from
+Claude Code only.
 
 ## Use
 

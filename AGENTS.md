@@ -19,6 +19,7 @@ behind them are in `ABOUT.md`; measured results are in `README.md`.
 | `LICENSE`, `ATTRIBUTIONS.md` | yes | MIT License (`LICENSE`) for the plugin; terms and credits for quoted material (cupid.dev is CC BY 4.0) |
 | `skills/guard/`, `skills/review/`, `agents/reviewer.md` | yes | The plugin |
 | `antigravity/` | yes | The plugin for Antigravity: copies of the guard, `LICENSE` and `ATTRIBUTIONS.md`, its own review skill and reviewer agent |
+| `copilot/`, `.github/plugin/marketplace.json` | yes | The plugin for GitHub Copilot CLI, laid out like `antigravity/`, and Copilot's marketplace `blazejewicz`, which lists it |
 | `evals/` | yes | `claude plugin eval` suite, run wrapper, metrics script |
 | `README.md`, `ABOUT.md`, `AGENTS.md`, `.claude/CLAUDE.md` | yes | Documentation and agent instructions |
 | `.editorconfig`, `.gitattributes`, `.gitignore` | yes | Repository setup |
@@ -56,10 +57,13 @@ decisions that follow from them.
   thresholds are labelled as the plugin's.
 - **Validate after every change** to a manifest, skill or agent:
   `claude plugin validate . --strict`.
-- **Keep `antigravity/` in step.** A change to the guard, the review steps,
-  `LICENSE` or `ATTRIBUTIONS.md` goes into `antigravity/` too. Then run
-  `python -I evals/check_antigravity.py` and
-  `agy plugin validate --strict antigravity`.
+- **Keep `antigravity/` and `copilot/` in step.** A change to the guard, the
+  review steps, `LICENSE` or `ATTRIBUTIONS.md` goes into both folders too. Then
+  run `python -I evals/check_ports.py` and
+  `agy plugin validate --strict antigravity`. A version change goes into all
+  four manifests: `.claude-plugin/plugin.json`,
+  `antigravity/.antigravity-plugin/plugin.json`, `copilot/plugin.json` and
+  `.github/plugin/marketplace.json`.
 - **Smoke-test the review** with
   `claude -p "/cupid:review <path>" --plugin-dir . --allowedTools "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Read,Grep,Glob"`.
   Put the prompt before `--allowedTools`: that flag takes every argument after

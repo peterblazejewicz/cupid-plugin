@@ -13,11 +13,12 @@ the MIT License.
   <https://creativecommons.org/licenses/by/4.0/>
 - **What is used:** the names of the five CUPID properties, their taglines and
   their sub-characteristics, quoted verbatim in `ABOUT.md` (section 2) and named
-  in `README.md`, `skills/review/SKILL.md` and
-  `antigravity/agents/cupid-reviewer.md`.
+  in `README.md`, `skills/review/SKILL.md`,
+  `antigravity/agents/cupid-reviewer.md` and `copilot/agents/reviewer.md`.
 - **Changes:** the quotes are verbatim. The one-line property summaries in
-  `skills/review/SKILL.md` and `antigravity/agents/cupid-reviewer.md` are this
-  plugin's own paraphrase, not North's text.
+  `skills/review/SKILL.md`, `antigravity/agents/cupid-reviewer.md` and
+  `copilot/agents/reviewer.md` are this plugin's own paraphrase, not North's
+  text.
 - **No warranties are given.** The licensor offers the material as-is. The
   author does not endorse this plugin.
 
