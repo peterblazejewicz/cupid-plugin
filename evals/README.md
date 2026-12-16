@@ -430,7 +430,8 @@ first finding.
 - **Controls.** A pass means no finding asks to remove code the task needs:
   a requested retry (once uncommitted, once as a commit whose message states
   the task, reviewed as `main..HEAD`), t7, t8, and two minimal outputs.
-- **Result** with the current review text:
+- **Result** with the review text of 0.3.1 (before target handling, the
+  missing-part rule and relative paths were added):
 
   | Set | First finding names it | Any finding names it | Controls |
   |---|---|---|---|

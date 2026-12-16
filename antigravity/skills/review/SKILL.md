@@ -4,6 +4,6 @@ description: Reviews a change against the over-engineering guard and Dan North's
 ---
 
 Start the `cupid-reviewer` subagent with Model `inherit`. Its prompt is the
-review target the user gave with this request (a path, a directory or a git
-range), or "none" if they gave none. Show its report to the user unchanged. Do
+review target the user gave with this request (a path, a directory, a git
+range or a note), or "none" if they gave none. Show its report to the user unchanged. Do
 not review the change yourself and do not edit files.

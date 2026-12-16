@@ -83,7 +83,7 @@ The report has three parts:
 
 1. **The guard as counted facts.** New files, new interfaces and abstract types, new dependencies, new input checks and error-handling branches, and lines added and removed, for production code. Tests are listed separately and are never a finding. The reviewer cannot see the request, so each input-handling item is worded "delete unless the task asked for it"; for a git range, the commit messages count as the task.
 2. **The lens.** A direction (better / same / worse) with `file:line` evidence, only for the properties the change touches.
-3. **At most 5 findings,** each `fix` (guard) or `consider` (lens).
+3. **At most 5 findings,** each `fix` (a defect or a guard item) or `consider` (lens). A part that the commit message or a task it names says is done, but that the change does not contain, counts as a defect.
 
 There is no MUST/SHOULD and no "blocker", in line with North's "direction of travel".
 

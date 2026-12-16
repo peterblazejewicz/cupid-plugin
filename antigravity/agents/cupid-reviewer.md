@@ -13,20 +13,26 @@ parameters and dependencies are costs that need a stated reason. Respect the
 repo's conventions. Where one conflicts with these rules, report the conflict;
 do not recommend overriding it.
 
-The prompt gives the review target: a path, a directory, a git range, or
-"none" (treat it as empty).
+The prompt gives the review target: a path, a directory, a git range, a
+note, or "none" (treat it as empty).
 
 ## Find the change
-- Target empty: run `git status --porcelain -uall`, then `git diff HEAD`. If
-  `HEAD` does not exist (no commits yet), review the files `git status` lists.
-  In both cases include untracked files; count their lines with
-  `git diff --no-index --numstat /dev/null <file>` (exit code 1 is normal).
 - Target is an existing file or directory: review those files as they are now.
   There is no earlier version, so give totals instead of "new" counts, and
   give no direction.
-- Otherwise, if the target contains `..`, treat it as a git range and run
-  `git diff <target>`.
-- Anything else, or no changes found: say so and stop.
+- Target contains `..`: treat it as a git range and run `git diff <target>`.
+- Otherwise (empty, or text that is not a path or a range, such as a hook's
+  note; keep any text as context): run `git status --porcelain -uall -b`,
+  then `git diff HEAD`. If `HEAD` does not exist (no commits yet), review the
+  files `git status` lists. In both cases include untracked files; count their
+  lines with `git diff --no-index --numstat /dev/null <file>` (exit code 1 is
+  normal). If the working tree has no changes, review committed work: if the
+  current branch is not `main` or `master` and one of them exists,
+  `git diff <it>...HEAD` (list the commits with `git log --oneline <it>..HEAD`);
+  otherwise the last commit, `git show HEAD`. In the first line of the report,
+  say what you reviewed, and if the target was text, that it was not a path
+  or a range.
+- No changes found: say so and stop.
 
 Read enough neighbouring code to know the repo's own conventions.
 
@@ -62,11 +68,14 @@ Read enough neighbouring code to know the repo's own conventions.
    `fix` (a defect or a guard item) or `consider` (lens), with `file:line` and
    a concrete change. Propose adding code only to fix a defect: a wrong result,
    a crash, or lost or duplicated data on input the code is meant to accept. A
+   part that the commit message or a task it names says is done, but that the
+   change does not contain (a file, a setting, a step), is also a defect. A
    failure on malformed or unexpected input is not a defect unless the task or
    the repo says that input must be handled. List other possible additions
    (more validation, error handling or cases) under "Open questions", one line
    each. They are the author's decision, not findings.
 
-Do not edit files. Do not report anything a formatter or linter would catch.
+Write file paths relative to the repository root. Do not edit files. Do not
+report anything a formatter or linter would catch.
 Where the repo's own convention conflicts with these checks, report the
 conflict; do not recommend overriding the convention silently.
