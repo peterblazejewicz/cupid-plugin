@@ -51,7 +51,7 @@ copilot plugin install cupid@blazejewicz
 ```
 
 To pin a release, add it to the marketplace address:
-`peterblazejewicz/cupid-plugin#v0.3.2`.
+`peterblazejewicz/cupid-plugin#v0.4.0`.
 
 In Copilot, loading the guard is up to you. Copilot loads a skill only when it
 judges that the skill fits the request, and in our checks it did not load the
@@ -67,7 +67,7 @@ With it, Copilot loaded the guard before the first edit in 6 of 6 runs.
 For Antigravity, which has no third-party marketplaces:
 
 ```text
-agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.3.2/antigravity
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.4.0/antigravity
 ```
 
 `/cupid:review` works the same way in both. In Copilot, the built-in `/review`
@@ -86,6 +86,16 @@ is a different command. The measurements below are from Claude Code only.
   the range it chose. Text that is not a path or a range, such as a hook's
   note, counts as no argument. `/cupid:review src/orders` reviews a path, and
   `/cupid:review main..HEAD` reviews a range.
+- **Fact-check the findings before you act on them.** The reviewer can miss a
+  test or a document that already answers a finding. Ask the agent that knows
+  the project to check each one, or add this line to your repository's agent
+  instructions:
+
+  ```markdown
+  - After `/cupid:review`, check each finding against the code, tests and specs before you recommend anything. For each one, say confirmed or refuted, and cite the file and line.
+  ```
+
+  This is advice from use; its effect has not been measured.
 - **Check that the guard is listed.** Ask "What skills are available?" to see
   `cupid:guard` with its description. With many skills installed, Claude Code
   drops the descriptions of the least-used skills first.
