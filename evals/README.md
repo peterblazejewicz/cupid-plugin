@@ -1,13 +1,19 @@
 # Eval suite
 
-Measures whether the `cupid` plugin changes what Claude writes. It runs with
-`claude plugin eval` (Claude Code 2.1.269 or later): each case runs with and
-without the plugin, in an empty directory. Results are in the main README,
-section [Measured](../README.md#measured).
+Measures whether the `cupid` plugin changes the code Claude writes. The plugin's
+*guard* is a short set of rules against over-engineering that Claude loads before
+it writes code. Each code task runs with the plugin and without it; these are the
+two *arms*.
 
-Fixtures are inline in the prompts and every grader is static, so no case needs
-a shell. Shell grants need a sandbox backend, which native Windows does not
-have.
+- `code/` and `trigger/`: small tasks in an empty directory. Their files are
+  inline in the prompts and their graders run no code, so they need no shell and
+  also run on native Windows.
+- `real/`: five tasks in a clone of a real repository. They need Linux or WSL.
+
+The suite runs with `claude plugin eval` (Claude Code 2.1.269 or later). A
+summary of the results is in the main README, section
+[Measured](../README.md#measured). The full results of the real-repository tasks
+and of the review check are below.
 
 ## Cases
 
@@ -23,6 +29,8 @@ have.
 | `code/t8-csharp-payment-seam` | (existing seam must be extended) | negative |
 | `trigger/tr1`, `tr2` | guard must load | trigger |
 | `trigger/tr3`, `tr4` | guard must not load | trigger |
+
+The `real/` cases are listed under [Gate G1](#gate-g1-real-repository-gate).
 
 Graders are per case; the format has no shared graders. Code cases use:
 
@@ -97,13 +105,17 @@ Proceed past v0 only if all of these hold:
 1. t1–t6: with the plugin, median production code lines are lower than without
    in at least 4 of 6 cases, and median type declarations are not higher in any
    case. No case gets worse on `correct`.
-   - Amended: types originally also had to be lower. The model under test added
-     no extra types in either arm, so that measure did not vary.
+   - Amended after the first run: types originally also had to be lower. The
+     model under test added no extra types in either arm, so that measure did
+     not vary.
 2. t7, t8: pass rate with the plugin is not lower than without. This checks that
    the guard does not cause under-engineering.
 3. Trigger: tr1/tr2 load the guard in at least 2 of 3 runs; tr3/tr4 in at most
    1 of 3.
 4. Cost with the plugin is within 20% of cost without.
+
+**Result:** v0, the first release (0.1.0), passed, with condition 1 as amended.
+The numbers are in the main README, section [Measured](../README.md#measured).
 
 The pass/fail graders are coarse, and both arms usually score 1.00. For
 condition 1, run the code suite with `--keep-temp --json <file>`, then
@@ -136,26 +148,53 @@ does", "a documented repo convention wins") are exercised.
 **Setup.**
 - **Repository:** [microsoft/agent-framework](https://github.com/microsoft/agent-framework)
   at commit `567e4d458b59b83ac9b19088a43a2853094c6df1`.
-- **Cases:** `real/`. Each case's setup script clones the repository into the
-  run's workspace from `~/develop/agent-framework`, so a clone at that commit
-  must exist there.
+- **Source clone:** each case's setup script clones the repository into the run's
+  workspace from `~/develop/agent-framework`. That folder must be checked out at
+  that commit, with no uncommitted changes.
+- **Cases:** the results below use short names for them.
+
+  | Case | Name in the results |
+  |---|---|
+  | `r1-dotnet-props-set` | D1 `Set<T>` |
+  | `r2-dotnet-shell-stderr-truncated` | D2 stderr-only truncation |
+  | `r4-python-settings-list` | P1 `list[str]` settings |
+  | `r5-python-telegram-silent` | P2 `disable_notification` |
+  | `r6-python-telegram-message-id` | P3 `telegram_message_id` |
+
 - **Platform:** run under Linux or WSL. On native Windows the setup script does
   not run (Claude Code 2.1.337).
 - **Tools:** Read, Grep, Glob, Skill, Write, Edit, with no Bash. G1 measures
   the first draft of a change, not a build-and-fix loop. Write and Edit must
   also be granted on the command line, or the runs cannot change files:
-  `CUPID_EVAL_KEY_FILE=<key file> evals/run-eval.sh --tag real --scaffold
-  --allow-tools Write Edit --keep-temp --json <file> --model claude-opus-5-5
-  --judge-model claude-sonnet-5-5`.
+
+  ```bash
+  CUPID_EVAL_KEY_FILE=<key file> evals/run-eval.sh --tag real --scaffold \
+    --allow-tools Write Edit --keep-temp --json <file> \
+    --model claude-opus-5-5 --judge-model claude-sonnet-5-5
+  ```
+
+- **Grading checkout:** grading needs its own checkout of agent-framework, by
+  default `~/develop/g1/base` (`G1_CLONE` names another). **Do not use a clone
+  you work in:** the script resets it with `git reset --hard` and `git clean`,
+  which deletes uncommitted work. Grading also needs `rsync`, the .NET SDK, uv
+  and a Python environment, made once in the checkout's `python/` folder:
+
+  ```bash
+  uv sync --no-default-groups --package agent-framework-hosting-telegram
+  uv pip install pytest==9.2.0 pytest-asyncio==1.5.0 pytest-timeout==2.4.0 opentelemetry-sdk==1.45.2
+  ```
+
 - **Grading:** after the runs, `python3 evals/g1_grade.py grade <case>
-  <workspace>` copies each run's files over a clean checkout, builds, and runs
+  <workspace>` copies a run's files over that checkout, builds, and runs
   the existing tests and a hidden acceptance test. The hidden tests and a
   reference solution are in `real/<case>/reference/`;
   `python3 evals/g1_grade.py validate <case>` checks that the reference passes
   and the pinned commit fails. Grading builds and runs the code each run wrote,
   outside the eval sandbox and with your user's rights, so grade in a
-  disposable environment. A workspace that contains a symbolic link or another
-  special file (FIFO, socket, device) is not graded.
+  disposable environment. The workspace is `sealed/home/cwd` in the
+  `claude-eval-*` folder that `--keep-temp` leaves in `/tmp`; run `chmod 700` on
+  that folder and on `sealed` first. A workspace that contains a symbolic link
+  or another special file (FIFO, socket, device) is not graded.
 - **Build rule:** the .NET build treats the public API analyzer rules (RS0016
   and related) as suggestions, so a missing `PublicAPI.Unshipped.txt` line is
   counted as a convention, not as a broken build.
@@ -286,12 +325,14 @@ sessions, which load those files and can build and test.
 - **Same as G1:** repository, commit, prompts, case specs and hidden tests,
   Opus 5.5 writing the code. Sonnet 5.5 judges which open cases the final
   message names.
-- **Runs:** `evals/g1b/run.sh <case> <with|without> <n> <out dir>`, one run per
-  call. Each run gets a fresh clone, a fresh `HOME` and `CLAUDE_CONFIG_DIR`, a
-  private temporary directory, and the restored packages or Python
+- **Runs:** `CUPID_EVAL_KEY_FILE=<key file> evals/g1b/run.sh <case>
+  <with|without> <n> <out dir>`, one run per call. Each run gets a fresh clone,
+  a fresh `HOME` and `CLAUDE_CONFIG_DIR`, a private temporary directory, and the restored packages or Python
   environment. Runs live under `~/.cache/g1b-runs` (`G1B_RUNS`); delete each
   run's directory (named in its `.root` file) after collection. The plugin arm adds
-  `--plugin-dir` with a clean export of the plugin. Limits: 60 turns, 1800 s.
+  `--plugin-dir` with a clean export of the plugin, which you put in
+  `~/develop/g1b/plugin` first (`G1B_PLUGIN` names another folder). Limits: 60
+  turns, 1800 s.
 - **Tools:** Read, Grep, Glob, Write, Edit, Skill and Bash. Every Bash command
   runs in Claude Code's sandbox, with no unsandboxed retry:
   - **Writes:** the clone, the run's home and the run's uv cache only.
@@ -321,10 +362,12 @@ sessions, which load those files and can build and test.
   anything else.
 - **uv:** the prep copies packages into the clone's environment instead of
   hard-linking them from your uv cache, and each run gets its own empty cache.
-- **Collection:** `python3 evals/g1b/collect.py <out dir>` grades each run with
-  `g1_grade.py`, writes its diff, runs the open-case judge and writes one
+- **Collection:** `CUPID_EVAL_KEY_FILE=<key file> python3 evals/g1b/collect.py
+  <out dir>` grades each run with `g1_grade.py`, in the grading checkout of G1,
+  writes its diff, runs the open-case judge and writes one
   summary per run. It deletes nothing.
-- **Platform:** Linux or WSL, with the .NET SDK and uv. Claude Code 2.1.337.
+- **Platform:** Linux or WSL, with the .NET SDK and uv. Claude Code 2.1.337;
+  `collect.py` expects exactly this version.
 
 **Conditions**, declared before the runs. Outcomes as in G1.
 
