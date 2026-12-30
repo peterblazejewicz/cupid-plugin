@@ -69,7 +69,7 @@ With it, Copilot loaded the guard before the first edit in 6 of 6 runs.
 For Antigravity, which has no third-party marketplaces:
 
 ```text
-agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.5.1/antigravity
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.6.0/antigravity
 ```
 
 `/cupid:review` works the same way in both. In Copilot, the built-in `/review`
