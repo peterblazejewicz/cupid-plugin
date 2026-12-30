@@ -403,6 +403,9 @@ again, and reported:
 
 It was checked on without-plugin outputs from the tasks above, one review
 each. Before each run, the over-engineering in each output was written down.
+These checks used the review of version 0.3.1. Version 0.3.2 changed what it
+reviews by default and added a check for missing parts; the checks were not
+repeated.
 
 | Outputs | First finding names it | Any finding names it |
 |---|---|---|
