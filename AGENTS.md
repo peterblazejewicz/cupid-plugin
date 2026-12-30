@@ -31,10 +31,10 @@ personal paths. `ABOUT.md` holds facts with their sources, and the design
 decisions that follow from them.
 
 This repository has no `marketplace.json`. The marketplace `blazejewicz` is in
-[blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins),
-which lists the plugin for Claude Code and Copilot (install as
-`cupid@blazejewicz`). A changed name, description or `copilot/` path goes into
-its two lists too; a new version does not.
+[blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins).
+Its two lists, for Claude Code and Copilot, install a fixed release tag of the
+plugin (install as `cupid@blazejewicz`). A changed name, description or
+`copilot/` path goes into them too.
 
 ## Git
 
@@ -75,6 +75,17 @@ its two lists too; a new version does not.
   it as a tool name.
 - **Check facts against the primary source** before writing them: the Claude
   Code docs, North's essays, the papers themselves. Mark what was not verified.
+
+## Releasing
+
+1. Raise the version in the three manifests, and the tag in the README's
+   Antigravity command. The tag must be `v` and the same version.
+2. When the user has merged the change to `main`, tag that commit `v<version>`.
+   The user pushes both.
+3. Then set `ref` to the new tag in both lists of
+   [blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins).
+   Until that is pushed, Claude Code and Copilot users stay on the previous
+   release.
 
 ## Running evals
 
