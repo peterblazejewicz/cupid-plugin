@@ -21,7 +21,7 @@ are in [ABOUT.md](ABOUT.md).
 | File | What it does |
 |---|---|
 | `skills/guard/SKILL.md` | Five rules Claude loads before it writes or changes code. Claude invokes it itself. |
-| `skills/review/SKILL.md` | `/cupid:review [path \| git-range]`. You start it, and it runs in a separate reviewer subagent. |
+| `skills/review/SKILL.md` | `/cupid:review [path \| git-range]`. You start it, or your project's instructions do. It runs in a separate reviewer subagent. |
 | `agents/reviewer.md` | The reviewer subagent. It has no edit tools, and its prompt limits Bash to `git status/diff/log/show`. |
 | `antigravity/` | The same plugin for Antigravity: the guard (a copy), the review, and the reviewer subagent `cupid-reviewer`. |
 | `copilot/` | The same plugin for GitHub Copilot CLI: the guard (a copy), the review, and the reviewer agent `cupid:reviewer`. |
@@ -88,6 +88,16 @@ is a different command. The measurements below are from Claude Code only.
   the range it chose. Text that is not a path or a range, such as a hook's
   note, counts as no argument. `/cupid:review src/orders` reviews a path, and
   `/cupid:review main..HEAD` reviews a range.
+- **Your project can make the review a fixed step.** Name it in a workflow
+  hook, such as Spec Kit's `after_implement`, or in your agent instructions:
+
+  ```markdown
+  - When an implementation is finished and its tests pass, run `/cupid:review` on the change before you report.
+  ```
+
+  Claude then starts the review itself. Without such a step, it should start it
+  only when you ask for a cupid review by name. Before version 0.6.0, Claude
+  Code blocked the review unless you typed the command.
 - **Fact-check the findings before you act on them.** The reviewer can miss a
   test or a document that already answers a finding. Ask the agent that knows
   the project to check each one, or add this line to your repository's agent

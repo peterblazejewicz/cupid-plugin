@@ -1,7 +1,6 @@
 ---
 name: review
-description: Reviews a change against the over-engineering guard and Dan North's CUPID properties.
-disable-model-invocation: true
+description: Reviews a change against the over-engineering guard and Dan North's CUPID properties. Use only when the user, the project's instructions or a workflow hook asks for /cupid:review or a cupid review by name, not for other review requests, and not on your own after writing code.
 context: fork
 agent: cupid:reviewer
 argument-hint: "[path | git-range]"
