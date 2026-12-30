@@ -13,7 +13,7 @@ Use CUPID as a **review lens**. Add a short, checkable **guard**, the only text 
 
 ## 2. CUPID
 
-Dan North defined CUPID in "CUPID: for joyful coding" (10 Feb 2022). He restated the five properties as his definition of "good code" in "Best Simple System for Now" (3 Feb 2025). [cupid.dev](https://cupid.dev/) carries the essay text under CC BY 4.0; its Resources page is still a placeholder. North has not published the per-property follow-up articles the 2022 essay announced, and he has said nothing about CUPID and AI.
+Dan North defined CUPID in "CUPID: for joyful coding" (10 Feb 2022). He restated the five properties as his definition of "good code" in "Best Simple System for Now" (3 Feb 2025). [cupid.dev](https://cupid.dev/) carries the essay text under CC BY 4.0; its Resources page is still a placeholder. As of December 2026, we found none of the per-property follow-up articles that the 2022 essay announced, and nothing by North about CUPID and AI.
 
 | Property | 2022 tagline | 2022 sub-characteristics | 2025 restatement |
 |---|---|---|---|
@@ -47,7 +47,7 @@ The link to over-engineering is in "CUPID: the back story" (16 Mar 2021), North'
   - Changes "should be rigorously evaluated before deployment".
 - **Mao et al. (arXiv 2603.27130, v3).** In real repositories, differences between AI-written and human-written code "are rather small", and human code has more duplication.
 
-**Consequence.** No published study shows that prompt-level guidance reduces AI code bloat, and one found that detailed prompting did not. So the plugin is small, and it is measured before it grows.
+**Consequence.** We found no published study that tests whether design guidance in a prompt reduces AI code bloat. The closest one found that detailed requirements and few-shot examples did not. So the plugin is small, and it is measured before it grows.
 
 ## 4. Design
 
@@ -125,7 +125,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
   - **Cost reporting.** The reported cost is a list-price estimate, and `--max-cost-usd` caps that estimate, not billing.
   - **Judges.** `llm` judges vote three times. A judge that reads the whole trace (`focus: trace`) costs several times more than one that reads the final message or one file.
   - **Filters.** `--case` takes a single glob.
-  - **Shell tools.** Granting shell tools needs a sandbox backend. Native Windows has none, so the suite's cases need no shell and run anywhere.
+  - **Shell tools.** Granting shell tools needs a sandbox backend. Native Windows has none, so the code and trigger cases need no shell. The real-repository cases need Linux or WSL.
   - **Scaffold scripts.** Observed with Claude Code 2.1.337, not documented: on native Windows a case's `scaffold_script` failed because its path reached bash without backslashes. Under WSL it worked. The scaffold runs with `HOME` set to the run's own home. Write and Edit must also be granted on the command line (`--allow-tools Write Edit`), not only in the prompt's `allowed_tools`.
   - **Instruction files.** Observed with Claude Code 2.1.337: eval runs do not load `AGENTS.md` files from the workspace, at the root or in a subfolder, while a plain `claude -p` session loads both. The docs say eval runs load no project `CLAUDE.md`, "even one a `scaffold_script` wrote".
 - **Sandbox on Linux and WSL2:**
@@ -150,7 +150,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 ### GitHub Copilot CLI
 
 - **Marketplace.** Copilot reads `marketplace.json`, `.plugin/marketplace.json`, `.github/plugin/marketplace.json` and `.claude-plugin/marketplace.json`, in that order ([plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)). Claude Code reads only `.claude-plugin/`. `copilot plugin marketplace add` takes `owner/repo` or `owner/repo#ref`.
-- **The marketplace has its own repository.** Until 0.4.0 this repository was also the marketplace `blazejewicz`. A user can register only one marketplace per name ([docs](https://code.claude.com/docs/en/plugins/marketplace-reference)), so a second plugin could not bring its own. Since 0.5.0 the lists for Claude Code and Copilot are in [blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins), and each release is listed there by its tag, so users never get unreleased work from `main`. When a user adds it over the old one, Claude Code (2.1.358) points the name at the new source and keeps the installed plugins; Copilot (1.0.129) refuses until the old one is removed.
+- **The marketplace has its own repository.** Until 0.4.0 this repository was also the marketplace `blazejewicz`. A user can register only one marketplace per name ([docs](https://code.claude.com/docs/en/plugins/marketplace-reference)), so a second plugin could not bring its own. Since 0.5.0 the lists for Claude Code and Copilot are in [blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins), and each release is listed there by its tag, so users never get unreleased work from `main`. Anyone who added the marketplace from this repository has to remove it before adding the new one, which also uninstalls cupid: Claude Code (2.1.358) and Copilot (1.0.129) both refuse a second GitHub source under the same name ([steps for switching](https://github.com/peterblazejewicz/blazejewicz-plugins#if-you-added-the-marketplace-from-cupids-repository)).
 - **Skills.** "Copilot will decide when to use your skills based on your prompt and the skill's description." The docs recommend custom instructions, such as `AGENTS.md`, "for simple instructions relevant to almost every task" ([skills](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills)).
 - **Agents.** An agent's `tools` take Copilot's aliases: `read`, `search`, `execute` ([custom agents](https://docs.github.com/en/copilot/reference/custom-agents-configuration)). A subagent gets the repository's `AGENTS.md` only with `include-custom-instructions: true` ([command reference](https://docs.github.com/en/copilot/reference/cli-command-reference)).
 - **Checked with Copilot CLI 1.0.121 on Windows:**
@@ -167,10 +167,11 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 
 ## 6. Evaluation
 
-- **Suite.** The `evals/` suite has three kinds of case:
+- **Suite.** The `evals/` suite has four kinds of case:
   - 6 code tasks that tempt over-engineering (C#, Python, TypeScript);
   - 2 negative tasks, where an abstraction or an existing seam is correct;
-  - 4 trigger tasks, which check that the guard loads when code is written and not otherwise.
+  - 4 trigger tasks, which check that the guard loads when code is written and not otherwise;
+  - 5 small tasks in a real repository, for gates G1 and G1b below.
 - **Graders.** An llm judge checks correctness; regex and tool-count graders check structure. Code lines and type declarations are counted from each run's trace.
 - **Gate G0 (v0 eval gate).** v0, the first release (plugin version 0.1.0), must meet four conditions:
   - lower median code lines in at least 4 of 6 tasks, types not higher, and no loss of correctness;
@@ -190,7 +191,7 @@ There is no MUST/SHOULD and no "blocker", in line with North's "direction of tra
 | An Antigravity eval | The guard's effect there is not measured; its loading is (6 of 6 runs). If loading degrades, move the guard to the plugin's always-on `rules/AGENTS.md`. |
 | A Copilot eval | The guard's effect there is not measured. The loading and triggering checks are small: 3 tasks and 3 prompts on one toy repository. |
 | An always-on guard for Copilot | Copilot loads an installed plugin's guard only when `AGENTS.md` asks for it. Check whether a plugin hook can supply the guard text, so the extra line is not needed. |
-| A broader review check | The check has 14 outputs used for tuning, 7 fresh ones and 3 from one real repository (1 hit, 1 partial, 1 miss), all from one model. Rerun on more real changes and other models. |
+| A broader review check | The [review check](evals/README.md#review-check) used 11 outputs for tuning, 3 fresh ones and 3 from one real repository (1 hit, 1 partial, 1 miss), plus 11 control cases, all from one model. Rerun on more real changes and other models. |
 | More real-repository tasks and models | G1 and G1b have 5 small tasks, one repository and one model, and the size effect is thin. The under-handling trade (fewer cases handled in code: 10 vs 18 of 39 without a shell, 20 vs 23 of 54 with one, both classified without arm labels) needs a larger sample to judge. |
 | One stack file | Reviews on real code show a stack-specific miss. |
 | Narrow guard description; always-on diagnostic run | Triggering degrades. |
