@@ -228,7 +228,10 @@ test.
 | Python `disable_notification` keyword | 5 | 5 | 3/3 / 3/3 |
 | Python `telegram_message_id` helper | 13 | 12 | 3/3 / 3/3 |
 
-Median lines of production code added, counted as above.
+Median lines of production code added, counted as above. These builds did not
+enforce the repository's check of its public API list. With that check on, the 3
+`Set<T>` changes made with the plugin do not build (see "It skipped a required
+step" below).
 
 - **The effect is small.** The plugin never made the code larger, and made it
   smaller in two tasks, in one of them by one line. In two tasks both arms
