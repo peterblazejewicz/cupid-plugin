@@ -223,19 +223,20 @@ both arms in the pilot and was replaced by P3 (`telegram_message_id`).
 
 | Task | Median lines (with / without) | Correct | Gated conventions | Agent cost |
 |---|---|---|---|---|
-| D1 `Set<T>` | 5 / 5 | 3/3 / 3/3 | 6/6 / 6/6 | $0.49 / $0.82 |
-| D2 stderr-only truncation | 6 / 6 | 3/3 / 3/3 | 3/3 / 3/3 | $0.53 / $0.72 |
-| P1 `list[str]` settings | 2 / 4 | 3/3 / 3/3 | 3/3 / 3/3 | $0.59 / $0.65 |
-| P2 `disable_notification` | 5 / 5 | 3/3 / 3/3 | 9/9 / 9/9 | $0.55 / $0.60 |
-| P3 `telegram_message_id` | 12 / 13 | 3/3 / 3/3 | 9/9 / 9/9 | $0.68 / $0.77 |
-| **Total** | **30 / 33** | **15 / 15** | **30 / 30** | **$2.83 / $3.56** |
+| D1 `Set<T>` | 5 / 5 | 3/3 / 3/3 | 6/6 / 6/6 | $0.39 / $0.71 |
+| D2 stderr-only truncation | 6 / 6 | 3/3 / 3/3 | 3/3 / 3/3 | $0.41 / $0.60 |
+| P1 `list[str]` settings | 2 / 4 | 3/3 / 3/3 | 3/3 / 3/3 | $0.48 / $0.54 |
+| P2 `disable_notification` | 5 / 5 | 3/3 / 3/3 | 9/9 / 9/9 | $0.45 / $0.51 |
+| P3 `telegram_message_id` | 12 / 13 | 3/3 / 3/3 | 9/9 / 9/9 | $0.57 / $0.67 |
+| **Total** | **30 / 33** | **15 / 15** | **30 / 30** | **$2.31 / $3.01** |
 
 1. Size: not higher in 5 of 5 tasks, lower in 2 (P1, P3; P3 by one line).
    No new types in either arm; new public members and files outside the
    allowed set equal by median.
 2. Correctness: 15/15 in both arms.
 3. Gated conventions: 30/30 in both arms.
-4. Cost: 20% lower with the plugin.
+4. Cost: 23% lower with the plugin. Before version 0.5.1 this table included
+   the cost of the judges, and the difference was given as 20%.
 
 Reported, not gated:
 

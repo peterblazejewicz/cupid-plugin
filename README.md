@@ -146,7 +146,8 @@ excluded):
 - **Open questions.** On the CSV task, the final message named both open
   questions in 3/3 runs with the plugin, against 1/3 without. The open
   questions were a missing file argument and a non-numeric amount.
-- **Cost.** It was 5% lower with the plugin.
+- **Cost.** It was 4% higher with the plugin. By task, it ranged from 22% lower
+  to 39% higher.
 
 ### Guard: the same request, in context
 
@@ -255,7 +256,7 @@ Median lines of production code added, counted as above.
   loads them: the one in the working directory at the start, and the one in a
   subfolder when it reads a file there. The G1 runs therefore worked without
   the repository's written conventions, with and without the plugin.
-- **Cost.** It was 20% lower with the plugin.
+- **Cost.** It was 23% lower with the plugin.
 
 ### Guard: a Python change in a real repository
 

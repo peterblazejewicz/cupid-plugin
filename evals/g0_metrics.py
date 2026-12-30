@@ -4,7 +4,7 @@
 Reads each run's trace (run with --keep-temp so traces still exist, or point
 traces at a copied folder), rebuilds the final content of every file the run
 wrote, skips test files, and prints median code lines (no comments), median
-type declarations, judge passes and cost per case and arm.
+type declarations, judge passes and agent cost per case and arm.
 
 Usage: python -I evals/g0_metrics.py <result.json> [<traces dir>]
 With a traces dir, the trace for case C, arm A, run N is <dir>/C/A-N.jsonl.
@@ -74,7 +74,7 @@ def main() -> None:
                 lines.append(sum(code_lines(v) for v in prod.values()))
                 types.append(sum(len(TYPE_DECL.findall(v)) for v in prod.values()))
             correct = sum(g["passed"] for r in runs for g in r["graders"] if g["name"] == "correct")
-            cost = sum(r["costUsd"] + r["judgeCostUsd"] for r in runs)
+            cost = sum(r["costUsd"] - r["judgeCostUsd"] for r in runs)  # costUsd includes the judges
             print(f"{case['name']:28} {arm:8} {st.median(lines):>5} {st.median(types):>5} "
                   f"{correct:>4}/{len(runs)} {cost:6.2f}")
 
