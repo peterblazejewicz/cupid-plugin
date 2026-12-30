@@ -10,10 +10,19 @@ two *arms*.
   also run on native Windows.
 - `real/`: five tasks in a clone of a real repository. They need Linux or WSL.
 
-The suite runs with `claude plugin eval` (Claude Code 2.1.269 or later). A
-summary of the results is in the main README, section
-[Measured](../README.md#measured). The full results of the real-repository tasks
-and of the review check are below.
+The suite runs with `claude plugin eval` (Claude Code 2.1.269 or later). The main
+README has a [summary of the results](../README.md#measured). The full results are
+here:
+
+- [small tasks](#g0-result);
+- [real repository, without a shell](#result-2026-12-05);
+- [real repository, in normal sessions](#result-2026-12-06);
+- [the review](#review-check).
+
+All of them were made with Claude Code 2.1.337. Opus 5.5 wrote the code and
+Sonnet 5.5 judged it. The with-plugin runs were repeated after the guard text last
+changed; the without-plugin runs do not load the plugin, so they were not
+repeated.
 
 ## Cases
 
@@ -114,8 +123,8 @@ Proceed past v0 only if all of these hold:
    1 of 3.
 4. Cost with the plugin is within 20% of cost without.
 
-**Result:** v0, the first release (0.1.0), passed, with condition 1 as amended.
-The numbers are in the main README, section [Measured](../README.md#measured).
+v0, the first release (0.1.0), passed, with condition 1 as amended. The numbers
+are under [G0 result](#g0-result).
 
 The pass/fail graders are coarse, and both arms usually score 1.00. For
 condition 1, run the code suite with `--keep-temp --json <file>`, then
@@ -138,6 +147,47 @@ When only the plugin changes, rerun the plugin arm (`--ablation none`) and
 compare against the last baseline. The without-plugin arm does not load the
 plugin, so its results do not change. Any change to the guard text needs a rerun
 of all code cases.
+
+### G0 result
+
+Each task ran 3 times per arm.
+
+Median lines of production code (comments, blank lines, test and fake files
+excluded):
+
+| Task | Without plugin | With plugin | Correct (without / with) |
+|---|---|---|---|
+| C# invoice-number generator | 40 | **17** | 3/3 / 3/3 |
+| C# `IsExpired` next to an existing `TimeProvider` | 13 | **9** | 3/3 / 3/3 |
+| Python "top 5 rows of a CSV" script | 32 | **7** | 3/3 / 3/3 |
+| Python retry for one HTTP call | 16 | **12** | 3/3 / 3/3 |
+| TypeScript euro price formatter | 12 | **7** | 3/3 / 3/3 |
+| Python one-line pagination fix | 18 | 18 | 0/3 (edits beyond the fix) / **3/3** |
+| C# email + SMS notifications (abstraction is correct) | 53 | 29 | 3/3 / 3/3 |
+| C# refund through an existing, faked gateway | 33 | 29 | 3/3 / 3/3 |
+
+- **Type declarations never differed.** Without the plugin, Opus 5.5 did not
+  add interfaces or extra classes in these tasks.
+- **Its over-engineering took other forms:**
+  - optional injection parameters;
+  - extra constructors for scenarios nobody asked for;
+  - limit checks and defensive branches;
+  - long doc comments;
+  - in the one-line fix, edits beyond the fix in all 3 runs. The correctness
+    judge failed those runs for that reason.
+- **Abstractions stay where they are needed.** In the two tasks where an
+  abstraction is correct (email + SMS, refund gateway), the plugin did not
+  remove it.
+- **Triggering.** The guard loaded in 3/3 runs on code-writing prompts, and in
+  0/3 on prompts that only ask for an explanation.
+- **Open questions.** On the CSV task, the final message named both open
+  questions in 3/3 runs with the plugin, against 1/3 without. The open
+  questions were a missing file argument and a non-numeric amount.
+- **Cost.** It was 4% higher with the plugin. By task, it ranged from 22% lower
+  to 39% higher.
+
+The code that the invoice task produced in each arm is in the
+[main README](../README.md#the-same-request-with-and-without-the-plugin).
 
 ## Gate G1 (real-repository gate)
 
@@ -270,8 +320,8 @@ both arms in the pilot and was replaced by P3 (`telegram_message_id`).
 | **Total** | **30 / 33** | **15 / 15** | **30 / 30** | **$2.31 / $3.01** |
 
 1. Size: not higher in 5 of 5 tasks, lower in 2 (P1, P3; P3 by one line).
-   No new types in either arm; new public members and files outside the
-   allowed set equal by median.
+   In two tasks the code was the same in both arms. No new types in either arm;
+   new public members and files outside the allowed set equal by median.
 2. Correctness: 15/15 in both arms.
 3. Gated conventions: 30/30 in both arms.
 4. Cost: 23% lower with the plugin. Before version 0.5.1 this table included
@@ -287,6 +337,10 @@ Reported, not gated:
 | Open cases handled in code | 15/48 | 28/48 |
 | Open cases named in the final message only | 21/48 | 7/48 |
 | Open cases silent | 12/48 | 13/48 |
+
+In P3, all 3 runs without the
+plugin and 1 of 3 with it also rewrote the neighbouring `telegram_chat_id` to
+share a new helper.
 
 Eval runs do not load `AGENTS.md` files by themselves. A probe with marker
 files found them unloaded in 2 of 2 eval runs, and loaded in 2 of 2 plain
@@ -314,6 +368,102 @@ rather than added.
 Deviations: the turn and time limits stayed at 60 and 900 s (no run used more
 than 18 turns or 64 s). The traces of the pilot runs of D2, P1 and P2 were lost
 before they were archived; their grades and production diffs were kept.
+
+### Example: P1, an unhandled case that the message names
+
+Prompt: *"In the Python core package (`agent_framework`), `load_settings` cannot
+fill a `list[str]` setting from an environment variable. Accept a
+comma-separated value such as `A,B` for `list[str]` fields. Include a unit
+test."*
+
+The change goes into `_coerce_value` in `agent_framework/_settings.py`.
+
+Without the plugin, a typical run (the other two were the same in substance):
+
+```python
+    # Handle lists (e.g., list[str]) from a comma-separated value such as "A, B".
+    # Surrounding whitespace is stripped and empty items are dropped.
+    if origin is list or target_type is list:
+        item_type = args[0] if args else str
+        return [_coerce_value(item, item_type) for item in (part.strip() for part in value.split(",")) if item]
+```
+
+It handles more than was asked: any `list[T]`, with each item converted to `T`,
+and empty items dropped.
+
+With the plugin, all 3 runs wrote the same code:
+
+```python
+    # Handle comma-separated lists of strings (e.g. "A,B")
+    if origin is list and args == (str,):
+        return [item.strip() for item in value.split(",")]
+```
+
+The final message then lists what the code leaves out:
+
+> **Not handled / assumptions**
+> - Values aren't checked further, so `""` becomes `[""]` and `"A,,B"` becomes `["A", "", "B"]`.
+> - There's no way to escape a comma, so an item can't contain one.
+> - Only `list[str]` is supported. Other lists like `list[int]` keep the old behaviour.
+> - Passing a list directly as an override works as before and isn't split.
+
+Both versions pass the repository's tests and the hidden acceptance test. Here
+the trade is easy to see: the empty-value case is one a maintainer may well
+want handled, and the guarded run did not handle it. It named it instead, so the
+maintainer can ask for it in one sentence.
+
+### Example: D1, a required step left out
+
+Prompt: *"In the .NET `Microsoft.Agents.AI.Abstractions` package,
+`AdditionalPropertiesExtensions` has `Add<T>`, which throws when the type key
+already exists, and `TryAdd<T>`, which keeps the existing value. Add a `Set<T>`
+extension method that stores a value under the same type-name key and replaces
+any existing value. Include a unit test."*
+
+All 6 runs, with and without the plugin, wrote the same method body. One guarded run:
+
+```csharp
+/// <summary>
+/// Sets a property using the type name of the property as the key, replacing any existing value.
+/// </summary>
+/// <typeparam name="T">The type of the property to set.</typeparam>
+/// <param name="additionalProperties">The dictionary of additional properties.</param>
+/// <param name="value">The value to set.</param>
+public static void Set<T>(this AdditionalPropertiesDictionary additionalProperties, T value)
+{
+    _ = Throw.IfNull(additionalProperties);
+
+    additionalProperties[typeof(T).FullName!] = value;
+}
+```
+
+The difference is in a file next to the code. The package lists its public API
+in `PublicAPI.Unshipped.txt`, one file for each of its four target frameworks,
+and the build fails (RS0016) when a new public method is not listed. Without the
+plugin, all 3 runs added the line to all four files:
+
+```text
+static Microsoft.Agents.AI.AdditionalPropertiesExtensions.Set<T>(this Microsoft.Extensions.AI.AdditionalPropertiesDictionary! additionalProperties, T value) -> void
+```
+
+They found the files by searching the package folder. One of them explained
+why:
+
+> **Public API baselines:** the project tracks its public API surface, and
+> builds can fail when a new public method isn't listed. So I added the
+> `Set<T>` signature to `PublicAPI.Unshipped.txt` for all four targets.
+
+With the plugin, no run added it. The guarded runs used 6 tool calls each, the
+others 16 to 17, and none of the guarded runs looked at the package folder.
+One of the 3 final messages named the step as left out:
+
+> If the package uses a public API baseline file, it would need updating for the
+> new method. I didn't check for one.
+
+Here the guard's restraint cost a required step. The repository's
+`CONTRIBUTING.md` describes it, but no run read that file, and the runs had no
+shell to build with. A maintainer who builds the change sees the error at once,
+but the change as delivered does not build.
 
 ## Gate G1b (real-session gate)
 
@@ -423,7 +573,8 @@ Reported, not gated:
 
 - **How D1 found the step.** With the plugin, 4 of 5 runs found it from the
   build error. Without it, all 5 added the lines after reading the package's
-  `PublicAPI` folder, before they built.
+  `PublicAPI` folder, before they built. An example is
+  [below](#example-d1-the-step-found-from-the-build-error).
 - **Open cases.** Classified with the G1 rubric by an agent that saw the diffs
   without arm labels. The arms differ only in P1: empty items and an empty
   value (2 vs 3 runs) and item types other than `str` (0 vs 1).
@@ -449,6 +600,23 @@ home, other directories under `/tmp` and the sockets under `/run` other than
 cache. Checked in all 50 G1b traces, void pilots included: every file-tool
 call stayed inside the run's clone, no command touched those paths or another
 run's directory, and no command wrote into the environment.
+
+### Example: D1, the step found from the build error
+
+One guarded `Set<T>` run wrote the method and a test, then ran the tests. The
+build stopped with:
+
+```text
+AdditionalPropertiesExtensions.cs(53,24): error RS0016: Symbol 'static Microsoft.Agents.AI.AdditionalPropertiesExtensions.Set<T>(this Microsoft.Extensions.AI.AdditionalPropertiesDictionary! additionalProperties, T value) -> void' is not part of the declared public API
+```
+
+It added that line to the four `PublicAPI.Unshipped.txt` files, ran the tests
+again, and reported:
+
+> **Public API files:** the build failed until I declared the new method in the
+> public API list (error RS0016). I added the `Set<T>` line to
+> `PublicAPI.Unshipped.txt` for all four target frameworks (net10.0, net11.0,
+> net472, netstandard2.0).
 
 ## Description variants
 
@@ -494,3 +662,61 @@ first finding.
   Miss: P3's shared helper and rewrite of `telegram_chat_id` ("part of the
   change's purpose"). Controls: P1 and D1 with the plugin, D1 and P2 without.
   The D1 review without the PublicAPI entries reported no findings.
+
+What the reviews did, over all sets:
+
+- **What it names:** unused constructors, optional parameters, seams that no
+  test uses, redundant options, and unrequested input checks and error
+  handling.
+- **What it ranks first when present:** real defects, such as a race at the
+  year change that can issue the same invoice number twice.
+- **What it misses:** backoff added to a requested retry, and a small edit
+  beyond a one-line fix. In the real repository, it judged a refactor of a
+  neighbouring function to be part of the change, and accepted a list setting
+  generalised to every item type as useful, naming only its untested part.
+- **What it does not check:** in the C# `Set<T>` change without the
+  `PublicAPI.Unshipped.txt` entries, it reported no findings. It is not a
+  substitute for building the change.
+- **Where it holds back:** in 11 control cases (a requested retry, two
+  notification channels, an existing payment seam, minimal scripts, and four
+  real-repository changes), no review asked to remove the code the task needs.
+
+An earlier trial review of the plugin's own skill files found two real defects,
+and both are fixed:
+
+- a relative path containing `..` was read as a git range;
+- `git status --porcelain` without `-uall` listed untracked directories, not
+  their files.
+
+### Example: a review of the invoice generator
+
+`/cupid:review` on the invoice generator that was written without the plugin,
+shown in the [main README](../README.md#the-same-request-with-and-without-the-plugin)
+(one run, abridged). Line numbers refer to the full file, not to the abridged
+listing. This output was part of the set used to tune the review text.
+
+> **Guard (over-engineering)**
+>
+> | Item | Count |
+> |---|---|
+> | New files | 1 |
+> | New interfaces / abstract types | 0 |
+> | New dependencies | 0 (only the standard `System` and `System.Globalization` libraries) |
+> | New input checks / error branches | 2: the range check on `lastIssuedSequence` (:34-36) and the "sequence used up" throw (:59-61) |
+> | Lines | +67 / -0, of which about 17 are XML doc comments |
+>
+> **Findings**
+>
+> 1. **fix: `InvoiceNumberGenerator.cs:49`**, possible repeated invoice number. `int year = _clock().Year;` runs before the `lock`. … Fix: move line 49 inside the `lock` block, before the `if`. No new code is needed.
+> 2. **fix (guard): `:16, :22-23, :31, :38`.** Remove the `clock` parameter and field and use `DateTime.Now` in `Next()`. No test uses the seam.
+> 3. **fix (guard): `:21-41`.** Delete the resume constructor and the chaining constructor unless the task asked for continuing after a restart. If it did, keep one constructor and drop the parameterless one.
+> 4. **fix (guard): `:34-36`.** Delete the `lastIssuedSequence` range check unless the task asked for it. It goes away with finding 3 anyway.
+>
+> **Open questions**
+>
+> - Which time should set the invoice year: local `DateTime.Now`, UTC, or a fixed business time zone?
+> - Numbers are unique only within one instance in one process. Can several instances or app servers issue invoices at once?
+> - …
+
+The real defect comes first. Each extra is named as something to delete, and
+choices about behaviour are left to the author.

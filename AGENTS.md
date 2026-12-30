@@ -11,7 +11,8 @@ root is also the plugin root, and `claude plugin validate . --strict` rejects a
 `cupid` is a Claude Code plugin. It restrains over-engineering in AI-written code
 (the guard skill) and reviews changes against Dan North's CUPID properties (the
 review skill, run by a forked reviewer agent). The design reasons and the facts
-behind them are in `ABOUT.md`; measured results are in `README.md`.
+behind them are in `ABOUT.md`; measured results are in `evals/README.md`, and
+`README.md` has only a short summary of them.
 
 | Path | Public | Purpose |
 |---|---|---|
