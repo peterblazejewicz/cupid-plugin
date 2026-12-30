@@ -1,8 +1,10 @@
 # Attributions
 
-The plugin's own code and text are under the MIT License (see `LICENSE`). The
-material below is by other authors, keeps its own terms, and is not covered by
-the MIT License.
+The cupid plugin's own code and text are under the MIT License (see `LICENSE`).
+The material below is by other authors, keeps its own terms, and is not covered
+by that license. The file paths are those of the plugin's repository,
+<https://github.com/peterblazejewicz/cupid-plugin>; the plugin folders for
+Antigravity and Copilot do not contain all of these files.
 
 ## CUPID, by Dan North (CC BY 4.0)
 
@@ -21,6 +23,19 @@ the MIT License.
   text.
 - **No warranties are given.** The licensor offers the material as-is. The
   author does not endorse this plugin.
+
+## Agent Framework, by Microsoft (MIT License)
+
+- **Copyright:** Microsoft Corporation.
+- **Source:** <https://github.com/microsoft/agent-framework>, commit
+  `567e4d458b59b83ac9b19088a43a2853094c6df1`.
+- **License:** MIT License,
+  <https://github.com/microsoft/agent-framework/blob/567e4d458b59b83ac9b19088a43a2853094c6df1/LICENSE>
+- **What is used:** short excerpts of its source, tests and documentation, as
+  context lines in the patches `evals/real/*/reference/solution.patch`.
+- **Changes:** the lines that the patches add are this project's own. So are the
+  tests in `evals/real/*/reference/hidden/`: their Microsoft copyright line only
+  follows the file convention of that repository.
 
 ## Short quotations, cited
 
