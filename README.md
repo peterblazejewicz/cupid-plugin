@@ -113,15 +113,18 @@ is a different command. The measurements below are from Claude Code only.
   drops the descriptions of the least-used skills first.
   The `skillListingBudgetFraction` setting raises the budget.
 
+Questions and problems: [open an issue](https://github.com/peterblazejewicz/cupid-plugin/issues).
+
 ## Measured
 
-The measurements were made with Claude Code 2.1.337, with `claude plugin eval`
-(G1b: plain `claude -p` sessions), Opus 5.5 writing the code and Sonnet 5.5
-judging. Each task ran 3 times with the plugin and 3 times without it, unless
-stated. The with-plugin runs were
-repeated after the guard text last changed; the without-plugin runs do not load
-the plugin, so they were not repeated. The suite and its pass conditions
-(gates G0, G1 and G1b) are in [`evals/`](evals/README.md).
+The measurements were made with Claude Code 2.1.337. Opus 5.5 wrote the code and
+Sonnet 5.5 judged it. There are three sets of runs: eight small tasks that start
+in an empty directory, five tasks in a real repository without a shell, and the
+same five in normal sessions with a shell. Each task ran 3 times with the plugin
+and 3 times without it, unless stated. The with-plugin runs were repeated after
+the guard text last changed; the without-plugin runs do not load the plugin, so
+they were not repeated. The suite and its pass conditions are in
+[`evals/`](evals/README.md).
 
 ### Guard: code written for the same request
 
@@ -135,7 +138,7 @@ excluded):
 | Python "top 5 rows of a CSV" script | 32 | **7** | 3/3 / 3/3 |
 | Python retry for one HTTP call | 16 | **12** | 3/3 / 3/3 |
 | TypeScript euro price formatter | 12 | **7** | 3/3 / 3/3 |
-| Python one-line pagination fix | 18 | 18 | 0/3 / **3/3** |
+| Python one-line pagination fix | 18 | 18 | 0/3 (edits beyond the fix) / **3/3** |
 | C# email + SMS notifications (abstraction is correct) | 53 | 29 | 3/3 / 3/3 |
 | C# refund through an existing, faked gateway | 33 | 29 | 3/3 / 3/3 |
 
@@ -224,7 +227,7 @@ one sentence.
 
 Five small maintainer tasks in
 [microsoft/agent-framework](https://github.com/microsoft/agent-framework), a C#
-and Python codebase, at a fixed commit (gate G1). Each run started in its own
+and Python codebase, at a fixed commit. Each run started in its own
 clone of the repository. The runs could read, search, write and edit files, but
 had no shell, so they could not build or run tests. After each run, its change
 was built and tested with the repository's own tests and a hidden acceptance
@@ -232,7 +235,7 @@ test.
 
 | Task | Without plugin | With plugin | Builds and passes (without / with) |
 |---|---|---|---|
-| C# `Set<T>` next to `Add<T>` and `TryAdd<T>` | 5 | 5 | 3/3 / 3/3 |
+| C# `Set<T>` next to `Add<T>` and `TryAdd<T>` | 5 | 5 | 3/3 / 3/3 (API check off, see below) |
 | C# truncation marker for stderr-only output | 6 | 6 | 3/3 / 3/3 |
 | Python comma-separated `list[str]` settings | 4 | **2** | 3/3 / 3/3 |
 | Python `disable_notification` keyword | 5 | 5 | 3/3 / 3/3 |
@@ -244,17 +247,17 @@ enforce the repository's check of its public API list. With that check on, the 3
 step" below).
 
 - **The effect is small.** The plugin never made the code larger, and made it
-  smaller in two tasks, in one of them by one line. In two tasks both arms
-  wrote the same code. Correctness and the repository's conventions (XML docs,
-  docstring entries, README lines, a test in the existing test file) were the
-  same in both arms.
+  smaller in two tasks, in one of them by one line. In two tasks the code was
+  the same with and without it. Correctness and the repository's conventions
+  (XML docs, docstring entries, README lines, a test in the existing test file)
+  were also the same.
 - **The guard's trade is visible.** Each task leaves some cases open, such as
   whitespace or empty items in a comma-separated value. With the plugin, 15 of
   48 open cases were handled in code; without it, 28 of 48. With the plugin,
   the final message named most of the rest, so the cases neither handled nor
   named were about the same: 12 with the plugin, 13 without. This count was
-  made with the arms known; a re-count without arm labels, of the 24 runs whose
-  changes were kept, gave 10 vs 18 of 39.
+  made knowing which runs had the plugin. A re-count without knowing it, of the
+  24 runs whose changes were kept, gave 10 of 39 with the plugin and 18 without.
 - **It skipped a required step.** The C# package lists its public API in
   `PublicAPI.Unshipped.txt` files, and the build fails when a new public method
   is missing from them. `CONTRIBUTING.md` says so; the `AGENTS.md` files do not.
@@ -267,7 +270,7 @@ step" below).
 - **Repository instructions.** The eval runs did not load the repository's
   `AGENTS.md` files, and no run opened one. In a normal session Claude Code
   loads them: the one in the working directory at the start, and the one in a
-  subfolder when it reads a file there. The G1 runs therefore worked without
+  subfolder when it reads a file there. These runs therefore worked without
   the repository's written conventions, with and without the plugin.
 - **Cost.** It was 23% lower with the plugin.
 
@@ -369,9 +372,9 @@ but the change as delivered does not build.
 
 ### Guard: a real repository, in a normal session
 
-The same five tasks as plain `claude -p` sessions (gate G1b), which load the
+The same five tasks as plain `claude -p` sessions, which load the
 repository's `AGENTS.md` files and have a sandboxed shell to build and test.
-The `Set<T>` task ran 5 times per arm, the others 3.
+The `Set<T>` task ran 5 times with the plugin and 5 times without, the others 3.
 
 | Task | Without plugin | With plugin | Builds and passes (without / with) |
 |---|---|---|---|
@@ -421,7 +424,7 @@ repeated.
 |---|---|---|
 | 11 outputs used while the review text was written | 5 of 11 | 8 of 11 |
 | 3 new CSV-script outputs, checked once at the end | 2 of 3 | 3 of 3 |
-| 3 outputs from the real repository (G1) | 1 of 3, and 1 partly | 1 of 3, and 1 partly |
+| 3 outputs from the real repository | 1 of 3, and 1 partly | 1 of 3, and 1 partly |
 
 - **What it names:** unused constructors, optional parameters, seams that no
   test uses, redundant options, and unrequested input checks and error
@@ -484,19 +487,20 @@ choices about behaviour are left to the author.
 
 ### Limits
 
-- The G0 tasks are small and start in an empty directory. The G1 tasks run in
-  one real repository, but they are also small changes.
-- Each task ran only 3 times with the plugin and 3 times without, and only one
-  model was tested.
-- In G1 the runs had no shell and did not load the repository's `AGENTS.md`
-  files, so a step that only the build checks was missed. G1b repeats the tasks
-  with both. Its sessions ran in Claude Code's sandbox under WSL, with Unix
+- The small tasks start in an empty directory. The real-repository tasks are also
+  small changes, all in one repository.
+- Each task ran only 3 times with the plugin and 3 times without (`Set<T>` 5
+  times each in the normal sessions), and only one model was tested.
+- The first real-repository runs had no shell and did not load the repository's
+  `AGENTS.md` files, so a step that only the build checks was missed. The normal
+  sessions had both. They ran in Claude Code's sandbox under WSL, with Unix
   sockets allowed so that .NET builds run.
 - The guard relies on a build loop for steps that only the build checks.
 - The guard trades code volume for unhandled cases, and names the cases it
-  leaves out. Fewer cases were handled in code with the plugin. Classified
-  without arm labels: 10 vs 18 of 39 in G1 (24 of its 30 runs), 20 vs 23 of 54
-  in G1b. Whether that is the right trade depends on the project.
+  leaves out. Counted without knowing which runs had the plugin, it handled 10 of
+  39 cases in code, against 18 without the plugin, when there was no shell (24
+  of those 30 runs). In the normal sessions it was 20 of 54 against 23. Whether
+  that is the right trade depends on the project.
 
 ## Attribution
 
