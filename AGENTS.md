@@ -15,11 +15,11 @@ behind them are in `ABOUT.md`; measured results are in `README.md`.
 
 | Path | Public | Purpose |
 |---|---|---|
-| `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | yes | Plugin manifest; marketplace `blazejewicz` (install as `cupid@blazejewicz`) |
+| `.claude-plugin/plugin.json` | yes | Plugin manifest |
 | `LICENSE`, `ATTRIBUTIONS.md` | yes | MIT License (`LICENSE`) for the plugin; terms and credits for quoted material (cupid.dev is CC BY 4.0) |
 | `skills/guard/`, `skills/review/`, `agents/reviewer.md` | yes | The plugin |
 | `antigravity/` | yes | The plugin for Antigravity: copies of the guard, `LICENSE` and `ATTRIBUTIONS.md`, its own review skill and reviewer agent |
-| `copilot/`, `.github/plugin/marketplace.json` | yes | The plugin for GitHub Copilot CLI, laid out like `antigravity/`, and Copilot's marketplace `blazejewicz`, which lists it |
+| `copilot/` | yes | The plugin for GitHub Copilot CLI, laid out like `antigravity/` |
 | `evals/` | yes | `claude plugin eval` suite, run wrapper, metrics script |
 | `README.md`, `ABOUT.md`, `AGENTS.md`, `.claude/CLAUDE.md` | yes | Documentation and agent instructions |
 | `.editorconfig`, `.gitattributes`, `.gitignore` | yes | Repository setup |
@@ -29,6 +29,12 @@ behind them are in `ABOUT.md`; measured results are in `README.md`.
 Public files never refer to anything in `docs/`, to a particular machine, or to
 personal paths. `ABOUT.md` holds facts with their sources, and the design
 decisions that follow from them.
+
+This repository has no `marketplace.json`. The marketplace `blazejewicz` is in
+[blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins),
+which lists the plugin for Claude Code and Copilot (install as
+`cupid@blazejewicz`). A changed name, description or `copilot/` path goes into
+its two lists too; a new version does not.
 
 ## Git
 
@@ -61,9 +67,8 @@ decisions that follow from them.
   review steps, `LICENSE` or `ATTRIBUTIONS.md` goes into both folders too. Then
   run `python -I evals/check_ports.py` and
   `agy plugin validate --strict antigravity`. A version change goes into all
-  four manifests: `.claude-plugin/plugin.json`,
-  `antigravity/.antigravity-plugin/plugin.json`, `copilot/plugin.json` and
-  `.github/plugin/marketplace.json`.
+  three manifests: `.claude-plugin/plugin.json`,
+  `antigravity/.antigravity-plugin/plugin.json` and `copilot/plugin.json`.
 - **Smoke-test the review** with
   `claude -p "/cupid:review <path>" --plugin-dir . --allowedTools "Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Read,Grep,Glob"`.
   Put the prompt before `--allowedTools`: that flag takes every argument after

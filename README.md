@@ -24,20 +24,26 @@ are in [ABOUT.md](ABOUT.md).
 | `skills/review/SKILL.md` | `/cupid:review [path \| git-range]`. You start it, and it runs in a separate reviewer subagent. |
 | `agents/reviewer.md` | The reviewer subagent. It has no edit tools, and its prompt limits Bash to `git status/diff/log/show`. |
 | `antigravity/` | The same plugin for Antigravity: the guard (a copy), the review, and the reviewer subagent `cupid-reviewer`. |
-| `copilot/` | The same plugin for GitHub Copilot CLI: the guard (a copy), the review, and the reviewer agent `cupid:reviewer`. `.github/plugin/marketplace.json` lists it for Copilot. |
+| `copilot/` | The same plugin for GitHub Copilot CLI: the guard (a copy), the review, and the reviewer agent `cupid:reviewer`. |
 | `evals/` | The `claude plugin eval` suite behind the numbers below. |
 
 ## Install
 
+**If you installed cupid before version 0.5.0:** its marketplace has moved from
+this repository to
+[blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins).
+[Switch over](https://github.com/peterblazejewicz/blazejewicz-plugins#if-you-added-the-marketplace-from-cupids-repository)
+to keep cupid working and up to date. The commands below are for a new install.
+
 ```text
-/plugin install cupid --marketplace peterblazejewicz/cupid-plugin
+/plugin install cupid --marketplace peterblazejewicz/blazejewicz-plugins
 ```
 
 That is one step on Claude Code 2.1.275 or later. On older versions, add the
 marketplace first:
 
 ```text
-/plugin marketplace add peterblazejewicz/cupid-plugin
+/plugin marketplace add peterblazejewicz/blazejewicz-plugins
 /plugin install cupid@blazejewicz
 ```
 
@@ -46,12 +52,9 @@ To try a local checkout instead: `claude --plugin-dir /path/to/cupid-plugin`.
 For GitHub Copilot CLI:
 
 ```text
-copilot plugin marketplace add peterblazejewicz/cupid-plugin
+copilot plugin marketplace add peterblazejewicz/blazejewicz-plugins
 copilot plugin install cupid@blazejewicz
 ```
-
-To pin a release, add it to the marketplace address:
-`peterblazejewicz/cupid-plugin#v0.4.0`.
 
 In Copilot, loading the guard is up to you. Copilot loads a skill only when it
 judges that the skill fits the request, and in our checks it did not load the
@@ -67,7 +70,7 @@ With it, Copilot loaded the guard before the first edit in 6 of 6 runs.
 For Antigravity, which has no third-party marketplaces:
 
 ```text
-agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.4.0/antigravity
+agy plugin install https://github.com/peterblazejewicz/cupid-plugin/tree/v0.5.0/antigravity
 ```
 
 `/cupid:review` works the same way in both. In Copilot, the built-in `/review`
