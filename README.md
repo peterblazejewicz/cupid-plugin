@@ -29,11 +29,10 @@ are in [ABOUT.md](ABOUT.md).
 
 ## Install
 
-**If you installed cupid before version 0.5.0:** its marketplace has moved from
-this repository to
-[blazejewicz-plugins](https://github.com/peterblazejewicz/blazejewicz-plugins).
-[Switch over](https://github.com/peterblazejewicz/blazejewicz-plugins#if-you-added-the-marketplace-from-cupids-repository)
-to keep cupid working and up to date. The commands below are for a new install.
+**Did you add the marketplace from this repository, before cupid 0.5.0?** Do not
+run the commands below.
+[Switch to the new marketplace](https://github.com/peterblazejewicz/blazejewicz-plugins#if-you-added-the-marketplace-from-cupids-repository)
+instead, to keep getting updates.
 
 ```text
 /plugin install cupid --marketplace peterblazejewicz/blazejewicz-plugins

@@ -80,6 +80,7 @@ plugin (install as `cupid@blazejewicz`). A changed name, description or
 
 1. Raise the version in the three manifests, and the tag in the README's
    Antigravity command. The tag must be `v` and the same version.
+   `python -I evals/check_ports.py` fails if they differ.
 2. When the user has merged the change to `main`, tag that commit `v<version>`.
    The user pushes both.
 3. Then set `ref` to the new tag in both lists of
